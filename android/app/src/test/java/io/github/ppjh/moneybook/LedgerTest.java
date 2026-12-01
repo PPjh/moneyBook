@@ -315,9 +315,12 @@ public class LedgerTest {
 
   @Test
   public void categoriesMatchWeb() {
-    assertEquals(19, Ledger.EXPENSE.length);
+    assertEquals(20, Ledger.EXPENSE.length);
     assertEquals(7, Ledger.INCOME.length);
     assertEquals(Ledger.EXPENSE.length, Ledger.EXPENSE_EMOJI.length);
+    assertEquals("生鲜", Ledger.EXPENSE[1]);
+    assertEquals("🥬", Ledger.emoji("expense", "生鲜"));
+    assertFalse(Arrays.asList(Ledger.INCOME).contains("生鲜"));
     assertTrue(Arrays.asList(Ledger.EXPENSE).contains("理财"));
     assertFalse(Arrays.asList(Ledger.EXPENSE).contains("水电"));
     assertFalse(Arrays.asList(Ledger.EXPENSE).contains("宠物"));
@@ -326,6 +329,40 @@ public class LedgerTest {
     assertEquals("📈", Ledger.emoji("income", "理财"));
     assertEquals("理财", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("token") - 1]);
     assertEquals("🪙", Ledger.emoji("expense", "token"));
+  }
+
+  @Test
+  public void freshFoodExpenseKeepsCategoryAmountAndIdentityThroughBackup() throws Exception {
+    List<Ledger.Entry> rows =
+        Arrays.asList(
+            new Ledger.Entry("fresh-food", "expense", 3850, "生鲜", "买菜", "2026-12-01", 1),
+            entry("existing-meal", "expense", 1250, "2026-12-01", "午饭"),
+            new Ledger.Entry("existing-income", "income", 800000, "工资", "", "2026-12-01", 3));
+    assertEquals("🥬", Ledger.emoji("expense", "生鲜"));
+    assertEquals(1, Ledger.filter(rows, "2026-12", false, "expense", "生鲜", ">30").size());
+    assertEquals("fresh-food", Ledger.filter(rows, "2026-12", false, "all", "生鲜", "买菜").get(0).id);
+    assertEquals(Long.valueOf(3850), Ledger.byCategory(rows).get("生鲜"));
+    assertEquals(5100, Ledger.total(rows, false));
+    assertEquals(800000, Ledger.total(rows, true));
+    Ledger.ImportData restored =
+        Ledger.parse(
+            Ledger.backup(rows, Collections.emptyMap(), "light", new JSONObject()).toString());
+    assertEquals(3, restored.entries.size());
+    assertEquals(0, restored.skipped);
+    Ledger.Entry fresh =
+        Ledger.filter(restored.entries, "2026-12", false, "expense", "生鲜", "").get(0);
+    assertEquals("fresh-food", fresh.id);
+    assertEquals("生鲜", fresh.category);
+    assertEquals(3850, fresh.amount);
+    assertEquals("买菜", fresh.note);
+    Ledger.Entry meal =
+        Ledger.filter(restored.entries, "2026-12", false, "expense", "餐饮", "").get(0);
+    assertEquals("existing-meal", meal.id);
+    assertEquals(1250, meal.amount);
+    Ledger.Entry income =
+        Ledger.filter(restored.entries, "2026-12", false, "income", "工资", "").get(0);
+    assertEquals("existing-income", income.id);
+    assertEquals(800000, income.amount);
   }
 
   @Test

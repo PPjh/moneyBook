@@ -7,9 +7,9 @@ android {
         applicationId 'io.github.ppjh.moneybook'
         minSdk 26
         targetSdk 35
-        versionCode 10
-        versionName '1.2.4'
-        buildConfigField 'String', 'WEB_BACKUP_VERSION', '"1.5.11"'
+        versionCode 11
+        versionName '1.2.5'
+        buildConfigField 'String', 'WEB_BACKUP_VERSION', '"1.5.12"'
     }
     buildFeatures { buildConfig true }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/sharedUiAssets')
