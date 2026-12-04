@@ -728,10 +728,11 @@ if (app) {
   if (app4) {
     const e = app4.els, jz = app4.windowShim.__jz;
     const names = jz.CATS.expense.map((c) => c[0]);
-    ok(['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜'].every((n) => names.includes(n)), '自定义添加的分类都在', names.join('/'));
+    ok(['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜', '玩具'].every((n) => names.includes(n)), '自定义添加的分类都在', names.join('/'));
     ok(!names.includes('水电') && !names.includes('宠物'), '新建支出不提供水电与宠物分类');
-    eq(names.length,20,'支出分类共 20 类');
+    eq(names.length,21,'支出分类共 21 类');
     eq(names.indexOf('生鲜'),names.indexOf('餐饮')+1,'生鲜排在餐饮之后');
+    eq(names.indexOf('玩具'),names.indexOf('娱乐')+1,'玩具排在娱乐之后');
     ok(jz.CATS.expense.every((c) => c.length === 2 && !!c[1]), '每个支出分类都有 emoji');
     ok(new Set(names).size === names.length, '分类名不重复');
     ok(names.indexOf('数码') > names.indexOf('通讯'), '数码排在通讯之后，位置合理');
@@ -739,10 +740,10 @@ if (app) {
     step('打开记账面板渲染分类宫格', () => e.get('fab').onclick());
     const grid = e.get('cats').innerHTML;
     eq((grid.match(/data-cat="/g) || []).length, jz.CATS.expense.length, '宫格渲染出全部分类（' + jz.CATS.expense.length + ' 个）');
-    for (const n of ['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜']) {
+    for (const n of ['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜', '玩具']) {
       ok(grid.includes('data-cat="' + n + '"'), n + ' 出现在宫格');
     }
-    ok(/🍿/.test(grid) && /🥤/.test(grid) && /🪙/.test(grid) && /💻/.test(grid) && /🔧/.test(grid) && /🥬/.test(grid), '新增分类都有图标');
+    ok(/🍿/.test(grid) && /🥤/.test(grid) && /🪙/.test(grid) && /💻/.test(grid) && /🔧/.test(grid) && /🥬/.test(grid) && /🧸/.test(grid), '新增分类都有图标');
 
     // 1000.00 − (123.45 + 5.00 + 20.00) = 851.55
     eq(e.get('meBalance').textContent, '¥851.55', '总结余 = 全部收入 − 全部支出');
@@ -757,7 +758,7 @@ if (app) {
       ok(/零食/.test(list) && /饮品/.test(list) && /token/.test(list), '新分类正常显示');    });
   }
 
-  for(const [category,icon,note] of [['维修','🔧','修水管'],['生鲜','🥬','买蔬菜']]) step(category+'支出新增、筛选、编辑、统计与备份互导', () => {
+  for(const [category,icon,note] of [['维修','🔧','修水管'],['生鲜','🥬','买蔬菜'],['玩具','🧸','积木']]) step(category+'支出新增、筛选、编辑、统计与备份互导', () => {
     const repair = runApp({ storageMode: 'ok', seed });
     const e = repair.els, jz = repair.windowShim.__jz;
     e.get('fab').onclick();

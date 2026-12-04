@@ -283,61 +283,71 @@ try {
     await page.locator('#fab').click();
     await page.waitForFunction(()=>document.activeElement===document.getElementById('amt'));
   }
-  for(const isNative of [false,true]){
+  async function checkExpenseCategory(isNative, scenario){
+    const {category,icon,note,image,previous,next}=scenario;
     const test=await context(isNative), page=test.page;
+    const choice=()=>page.locator('#cats .cat[data-cat="'+category+'"]');
     await openNewEntry(page);
-    assert.equal(await page.locator('#cats .cat').count(),20,'fresh produce increases active expense categories to 20');
-    assert.deepEqual(await page.locator('#cats .cat').evaluateAll(els=>els.slice(0,2).map(el=>el.dataset.cat)),['餐饮','生鲜'],'fresh produce follows dining in the picker');
-    assert.match(await page.locator('#cats .cat[data-cat="生鲜"]').innerText(),/🥬/,'fresh produce uses the leafy-green icon');
+    assert.equal(await page.locator('#cats .cat').count(),21,'new expenses offer exactly 21 active categories');
+    const names=await page.locator('#cats .cat').evaluateAll(els=>els.map(el=>el.dataset.cat));
+    assert.deepEqual(names.slice(names.indexOf(category)-1,names.indexOf(category)+2),[previous,category,next],category+' has the expected adjacent categories');
+    if(category==='生鲜')assert.deepEqual(names.slice(0,2),['餐饮','生鲜'],'fresh produce follows dining in the picker');
+    assert.ok((await choice().innerText()).includes(icon),category+' uses its registered icon');
     await page.locator('#typeSeg button[data-type="income"]').click();
-    assert.equal(await page.locator('#cats .cat[data-cat="生鲜"]').count(),0,'income categories do not gain fresh produce');
+    assert.equal(await choice().count(),0,'income categories do not gain '+category);
     await page.locator('#typeSeg button[data-type="expense"]').click();
-    await page.locator('#cats .cat[data-cat="生鲜"]').click();
-    await page.locator('#amt').fill('36.80');await page.locator('#note').fill('生鲜测试 · 蔬菜水果');
-    if(isNative)await page.screenshot({path:join(output,version+'-shengxian-entry.png')});
+    await choice().click();
+    await page.locator('#amt').fill('36.80');await page.locator('#note').fill(note);
+    if(isNative)await page.screenshot({path:join(output,version+'-'+image+'.png')});
     await page.locator('#sheetSave').click();
-    await page.locator('#categoryFilter').selectOption('生鲜');
-    assert.equal(await page.locator('#listBox .rec').count(),1,'fresh produce filter excludes existing categories');
-    assert.match(await page.locator('#listBox .rec .ico').innerText(),/🥬/);
+    await page.locator('#categoryFilter').selectOption(category);
+    assert.equal(await page.locator('#listBox .rec').count(),1,category+' filter excludes existing categories');
+    assert.ok((await page.locator('#listBox .rec .ico').innerText()).includes(icon));
     assert.match(await page.locator('#listBox .rec .amt').innerText(),/36\.80/);
-    const freshId=await page.locator('#listBox .rec').getAttribute('data-id');
+    const entryId=await page.locator('#listBox .rec').getAttribute('data-id');
     await page.locator('#listBox .rec').click();
-    assert.equal(await page.locator('#cats .cat.on').getAttribute('data-cat'),'生鲜','editing keeps fresh produce selected');
+    assert.equal(await page.locator('#cats .cat.on').getAttribute('data-cat'),category,'editing keeps '+category+' selected');
     assert.equal(await page.locator('#amt').inputValue(),'36.80');
     await page.locator('#amt').fill('42.15');await page.locator('#sheetSave').click();
-    assert.equal(await page.locator('#sumExp').innerText(),'¥98.15','fresh produce contributes to the monthly expense total');
+    assert.equal(await page.locator('#sumExp').innerText(),'¥98.15',category+' contributes to the monthly expense total');
     await page.locator('button[data-view="stats"]').click();
-    assert.match(await page.locator('#rankBox .ri').filter({hasText:'生鲜'}).innerText(),/42\.15/,'fresh produce appears in expense ranking');
-    assert.match(await page.locator('#donutCard .legend').innerText(),/生鲜/,'fresh produce appears in chart legend');
+    assert.match(await page.locator('#rankBox .ri').filter({hasText:category}).innerText(),/42\.15/,category+' appears in expense ranking');
+    assert.ok((await page.locator('#donutCard .legend').innerText()).includes(category),category+' appears in chart legend');
     const exported=await page.evaluate(()=>{
       const backup=window.__jz.buildBackup();
       return {backup,parsed:window.__jz.parseBackupText(JSON.stringify(backup)),csv:window.__jz.toCSV()};
     });
-    const freshExport=exported.backup.records.find(r=>r.id===freshId);
-    assert.deepEqual([freshExport.id,freshExport.type,freshExport.amount,freshExport.cat,freshExport.note],[freshId,'expense',4215,'生鲜','生鲜测试 · 蔬菜水果'],'JSON backup keeps the edited fresh produce entry and its identity');
+    const entry=exported.backup.records.find(r=>r.id===entryId);
+    assert.deepEqual([entry.id,entry.type,entry.amount,entry.cat,entry.note],[entryId,'expense',4215,category,note],'JSON backup keeps the edited '+category+' entry and its identity');
     assert.equal(exported.parsed.ok,true,'JSON backup can be read again');
-    assert.equal(exported.parsed.records.find(r=>r.id===freshId).cat,'生鲜');
-    assert.equal(exported.parsed.records.find(r=>r.id===freshId).amount,4215);
-    assert.match(exported.csv,/支出,生鲜,42\.15,生鲜测试 · 蔬菜水果/,'CSV preserves fresh produce category, amount and note');
-    assert.deepEqual(exported.backup.records.filter(r=>r.id!==freshId).sort((a,b)=>a.id.localeCompare(b.id)),rows.slice().sort((a,b)=>a.id.localeCompare(b.id)),'new and edited fresh produce never changes original records');
+    assert.equal(exported.parsed.records.find(r=>r.id===entryId).cat,category);
+    assert.equal(exported.parsed.records.find(r=>r.id===entryId).amount,4215);
+    assert.ok(exported.csv.includes('支出,'+category+',42.15,'+note),'CSV preserves '+category+' category, amount and note');
+    assert.deepEqual(exported.backup.records.filter(r=>r.id!==entryId).sort((a,b)=>a.id.localeCompare(b.id)),rows.slice().sort((a,b)=>a.id.localeCompare(b.id)),'new and edited '+category+' never changes original records');
     await page.locator('button[data-view="list"]').click();
     await page.reload({waitUntil:'networkidle'});
-    assert.equal(await page.locator('#listCount').innerText(),'4 笔记录','fresh produce and the three original records survive reopening');
-    assert.equal(await page.locator('#listBox .rec').filter({hasText:'生鲜测试'}).getAttribute('data-id'),freshId);
+    assert.equal(await page.locator('#listCount').innerText(),'4 笔记录',category+' and the three original records survive reopening');
+    assert.equal(await page.locator('#listBox .rec').filter({hasText:note}).getAttribute('data-id'),entryId);
     const reopened=await page.evaluate(()=>window.__jz.buildBackup().records);
-    assert.equal(reopened.find(r=>r.id===freshId).cat,'生鲜');
-    assert.equal(reopened.find(r=>r.id===freshId).amount,4215);
-    assert.deepEqual(reopened.filter(r=>r.id!==freshId).sort((a,b)=>a.id.localeCompare(b.id)),rows.slice().sort((a,b)=>a.id.localeCompare(b.id)),'original records remain intact after reopen');
+    assert.equal(reopened.find(r=>r.id===entryId).cat,category);
+    assert.equal(reopened.find(r=>r.id===entryId).amount,4215);
+    assert.deepEqual(reopened.filter(r=>r.id!==entryId).sort((a,b)=>a.id.localeCompare(b.id)),rows.slice().sort((a,b)=>a.id.localeCompare(b.id)),'original records remain intact after reopen');
     await test.ctx.close();
   }
-  results.push('fresh produce expense: 20 active expense categories, leafy-green icon after dining, no income addition, add/edit/filter, monthly total/chart/ranking, JSON/CSV backup and reopen preserve fresh produce and original entries on Web/native');
+  for(const scenario of [
+    {category:'生鲜',icon:'🥬',previous:'餐饮',next:'零食',note:'生鲜测试 · 蔬菜水果',image:'shengxian-entry'},
+    {category:'玩具',icon:'🧸',previous:'娱乐',next:'学习',note:'玩具测试 · 积木拼装',image:'toy-entry'}
+  ]){
+    for(const isNative of [false,true])await checkExpenseCategory(isNative,scenario);
+    results.push(scenario.category+' expense: 21 active categories, expected icon and picker position, no income addition, add/edit/filter, monthly total/chart/ranking, JSON/CSV backup and reopen preserve new and original entries on Web/native');
+  }
   for(const isNative of [false,true]){
     for(const mode of ['mouse','touch','mouse-fallback']){
       const test=await context(isNative,null,{hasTouch:mode==='touch',noPointer:mode==='mouse-fallback',config:{lastCat:{expense:'水电',income:'工资'}}}), page=test.page;
       const choose=selector=>mode==='touch'?page.locator(selector).tap():page.locator(selector).click();
       if(mode==='mouse-fallback')assert.equal(await page.evaluate(()=>typeof window.PointerEvent),'undefined');
       await openNewEntry(page);
-      assert.equal(await page.locator('#cats .cat').count(),20,'new expenses offer exactly 20 active categories');
+      assert.equal(await page.locator('#cats .cat').count(),21,'new expenses offer exactly 21 active categories');
       assert.equal(await page.locator('#cats .cat[data-cat="水电"],#cats .cat[data-cat="宠物"]').count(),0,'retired categories cannot return through lastCat');
       assert.match(await page.locator('#cats .cat[data-cat="理财"]').innerText(),/📈/);
       await page.locator('#amt').fill('123.45');
@@ -387,7 +397,7 @@ try {
       await test.ctx.close();
     }
   }
-  results.push('finance and entry focus: Web/native mouse, real touchscreen.tap and no-PointerEvent mousedown fallback; 20 new categories, finance income/expense saves, zero amount blur/cursor reset on category/type selection, keyboard Tab/Space/Enter, note/date and guarded delayed focus; real Android IME still needs phone verification');
+  results.push('finance and entry focus: Web/native mouse, real touchscreen.tap and no-PointerEvent mousedown fallback; 21 new categories, finance income/expense saves, zero amount blur/cursor reset on category/type selection, keyboard Tab/Space/Enter, note/date and guarded delayed focus; real Android IME still needs phone verification');
   for(const isNative of [false,true]){
     for(const retired of ['水电','宠物']){
       const historic=[{id:'old-water',type:'expense',amount:1100,cat:'水电',note:'旧水电',date:month+'-01',ts:1},{id:'old-pet',type:'expense',amount:2200,cat:'宠物',note:'旧宠物',date:month+'-02',ts:2}];
