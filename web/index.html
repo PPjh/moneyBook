@@ -93,6 +93,8 @@ input{background:none;border:0;outline:none}
 .rec:last-child{border-bottom:0}
 .rec:active{background:var(--brand-soft)}
 .ico{width:38px;height:38px;flex:0 0 38px;border-radius:12px;background:var(--bg);display:grid;place-items:center;font-size:19px}
+.category-image{display:inline-block;width:24px;height:24px;object-fit:contain;vertical-align:middle;pointer-events:none;user-select:none}
+.ico .category-image{display:block;width:30px;height:30px}
 .rec .mid{flex:1;min-width:0}
 .rec .mid .c{font-size:15px;font-weight:550}
 .rec .mid .n{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
@@ -132,6 +134,7 @@ input{background:none;border:0;outline:none}
 .rank{display:flex;flex-direction:column;gap:12px;margin-top:2px}
 .rank .ri .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
 .rank .ri .top b{font-weight:550}
+.rank .category-image{width:20px;height:20px}
 .rank .ri .top .v{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
 .bar{height:7px;border-radius:4px;background:var(--bg);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:4px;transition:width .35s ease}
@@ -220,6 +223,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
 .cat{background:var(--card);border-radius:13px;padding:9px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:3px;
   box-shadow:var(--shadow);border:1.5px solid transparent}
 .cat .e{font-size:21px;line-height:1.15}
+.cat .category-image{display:block;width:28px;height:28px}
 .cat .n{font-size:11px;color:var(--muted);letter-spacing:.2px}
 .cat.on{border-color:var(--brand);background:var(--brand-soft)}
 .cat.on .n{color:var(--brand);font-weight:650}
@@ -724,7 +728,7 @@ function saveJSON(key, val){
 var CATS = {
   expense: [['餐饮','🍚'],['生鲜','🥬'],['零食','🍿'],['饮品','🥤'],['交通','🚌'],['购物','🛒'],
             ['居住','🏠'],['通讯','📱'],['数码','💻'],['服饰','👕'],
-            ['医疗','💊'],['娱乐','🎮'],['玩具','🧸'],['学习','📚'],['人情','🎁'],['旅行','✈️'],
+            ['医疗','💊'],['娱乐','🎮'],['手办','🧸'],['学习','📚'],['人情','🎁'],['旅行','✈️'],
             ['运动','🏃'],['理财','📈'],['token','🪙'],['维修','🔧'],['其他','📦']],
   income:  [['工资','💰'],['奖金','🏆'],['红包','🧧'],['兼职','💼'],['理财','📈'],['报销','🧾'],['其他','📦']]
 };
@@ -733,7 +737,7 @@ var PALETTE = ['#ed8a2d','#f4bb46','#d56545','#996fca','#6f9b69','#d88aaa','#72a
 var WEEK = ['日','一','二','三','四','五','六'];
 var TYPE_NAME = { expense:'支出', income:'收入' };
 /* 发布时同步此版本与 sw.js 缓存版本；界面和备份从此读取。 */
-var APP_VERSION = '1.5.13';
+var APP_VERSION = '1.5.14';
 var MAX_CENTS = 99999999999;
 
 function $(id){ return document.getElementById(id); }
@@ -846,10 +850,17 @@ function validDate(date){
   return isFinite(d.getTime()) && ymd(d) === date;
 }
 function validMonth(month){ return /^\d{4}-(0[1-9]|1[0-2])$/.test(month) && +month.slice(0,4) >= (platform ? 1 : 1900); }
+function canonicalCategory(type, name){ return type === 'expense' && name === '玩具' ? '手办' : name; }
 function catEmoji(type, name){
+  name = canonicalCategory(type, name);
   var arr = CATS[type] || [];
   for(var i=0;i<arr.length;i++){ if(arr[i][0] === name) return arr[i][1]; }
   return '📦';
+}
+function catIcon(type, name){
+  // Only this fixed bundled image is used; imported category text never becomes a resource URL.
+  if(type === 'expense' && canonicalCategory(type, name) === '手办') return '<img class="category-image" src="category-toy.png" width="24" height="24" alt="" aria-hidden="true" draggable="false">';
+  return esc(catEmoji(type, name));
 }
 function catColor(i){ return PALETTE[i % PALETTE.length]; }
 function sumCents(list){ var s=0; for(var i=0;i<list.length;i++) s += list[i].amount; return s; }
@@ -1075,7 +1086,7 @@ function renderList(){
             '</span></div><div class="daycard">';
     buf.forEach(function(r){
       html += '<button class="rec" data-id="' + esc(r.id) + '">' +
-        '<span class="ico">' + catEmoji(r.type, r.cat) + '</span>' +
+        '<span class="ico">' + catIcon(r.type, r.cat) + '</span>' +
         '<span class="mid"><span class="c">' + esc(r.cat) + '</span>' +
         (r.note ? '<span class="n">' + esc(r.note) + '</span>' : '') + '</span>' +
         '<span class="amt ' + (r.type==='expense'?'exp':'inc') + '">' +
@@ -1150,7 +1161,7 @@ function renderStats(){
   var rk = '';
   for(var m=0;m<agg.length;m++){
     var w = total ? agg[m].cents/total*100 : 0;
-    rk += '<div class="ri"><div class="top"><b>' + agg[m].emoji + ' ' + esc(agg[m].cat) + ' <span style="color:var(--muted);font-weight:400">' + agg[m].n + '笔</span></b>' +
+    rk += '<div class="ri"><div class="top"><b>' + catIcon(type, agg[m].cat) + ' ' + esc(agg[m].cat) + ' <span style="color:var(--muted);font-weight:400">' + agg[m].n + '笔</span></b>' +
           '<span class="v">' + yuan(agg[m].cents) + ' · ' + w.toFixed(0) + '%</span></div>' +
           '<div class="bar"><i style="width:' + Math.max(2,w).toFixed(1) + '%;background:' + agg[m].color + '"></i></div></div>';
   }
@@ -1226,7 +1237,7 @@ function buildBackup(){
     records: records.slice().sort(cmpAsc).map(function(r){
       return { id:r.id, type:r.type, amount:r.amount, cat:r.cat, note:r.note||'', date:r.date, ts:r.ts||0 };
     }),
-    config: { lastCat: cfg.lastCat, budgets: cfg.budgets, theme: cfg.theme }    // 刻意不导出 PIN
+    config: { lastCat: Object.assign({}, cfg.lastCat, {expense:canonicalCategory('expense', cfg.lastCat.expense)}), budgets: cfg.budgets, theme: cfg.theme }    // 刻意不导出 PIN
   };
 }
 function backupJSON(){ return JSON.stringify(buildBackup(), null, 2); }
@@ -1279,7 +1290,9 @@ function normalizeRows(rows){
                date: date, ts: Number.isFinite(Number(r.ts)) ? Number(r.ts) : 0 };
     var base = r.id ? String(r.id).slice(0,120) : legacyId(row), id = base, suffix = 1;
     while(seen[id]) id = base + '-duplicate-' + suffix++;
-    seen[id] = 1; row.id = id; out.push(row);
+    seen[id] = 1; row.id = id;
+    // Preserve legacy IDs derived from the original name before applying the category alias.
+    row.cat = canonicalCategory(row.type, row.cat); out.push(row);
   });
   return { records: out, bad: bad };
 }
@@ -1665,7 +1678,7 @@ function buildCats(){
   var html = '';
   CATS[type].forEach(function(c){
     html += '<button class="cat' + (c[0] === state.entryCat ? ' on' : '') + '" data-cat="' + esc(c[0]) + '">' +
-            '<span class="e">' + c[1] + '</span><span class="n">' + esc(c[0]) + '</span></button>';
+            '<span class="e">' + catIcon(type, c[0]) + '</span><span class="n">' + esc(c[0]) + '</span></button>';
   });
   if(state.entryCat && !CATS[type].some(function(c){ return c[0] === state.entryCat; })){
     html += '<button class="cat on" data-cat="' + esc(state.entryCat) + '"><span class="e">📦</span><span class="n">' + esc(state.entryCat) + '</span></button>';
@@ -1674,7 +1687,7 @@ function buildCats(){
 }
 
 function defaultEntryCategory(type){
-  var preferred = cfg.lastCat[type];
+  var preferred = canonicalCategory(type, cfg.lastCat[type]);
   return CATS[type].some(function(c){ return c[0] === preferred; }) ? preferred : CATS[type][0][0];
 }
 function openEntry(rec){
@@ -2249,7 +2262,7 @@ window.__jz = { toCents:toCents, yuan:yuan, shiftMonth:shiftMonth, monthLabel:mo
                 aggregate:aggregate, sumCents:sumCents, pinHash:pinHash, ymd:ymd, daysInMonth:daysInMonth,
                 buildBackup:buildBackup, toCSV:toCSV, parseBackupText:parseBackupText,
                 normalizeRows:normalizeRows, snapshot:snapshot, loadBackups:loadBackups,
-                showUpdateBar:showUpdateBar, CATS:CATS, parseSearchQuery:parseSearchQuery, matchesSearch:matchesSearch,
+                showUpdateBar:showUpdateBar, CATS:CATS, canonicalCategory:canonicalCategory, catIcon:catIcon, parseSearchQuery:parseSearchQuery, matchesSearch:matchesSearch,
                 evalAmount:evalAmount, amountCents:amountCents, hasOperator:hasOperator };
 
 if(platform){

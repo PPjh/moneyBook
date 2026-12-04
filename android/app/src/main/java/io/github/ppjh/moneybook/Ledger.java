@@ -27,7 +27,7 @@ public final class Ledger {
 
   public static final long MAX_CENTS = 99_999_999_999L;
   public static final String[] EXPENSE = {
-    "餐饮", "生鲜", "零食", "饮品", "交通", "购物", "居住", "通讯", "数码", "服饰", "医疗", "娱乐", "玩具", "学习", "人情", "旅行",
+    "餐饮", "生鲜", "零食", "饮品", "交通", "购物", "居住", "通讯", "数码", "服饰", "医疗", "娱乐", "手办", "学习", "人情", "旅行",
     "运动", "理财", "token", "维修", "其他"
   };
   public static final String[] EXPENSE_EMOJI = {
@@ -60,7 +60,9 @@ public final class Ledger {
       this.id = id;
       this.type = type;
       this.amount = amount;
-      this.category = truncate(category == null || category.isEmpty() ? "其他" : category, 12);
+      this.category =
+          canonicalCategory(
+              type, truncate(category == null || category.isEmpty() ? "其他" : category, 12));
       this.note = truncate(note == null ? "" : note, 40);
       this.date = date;
       this.timestamp = timestamp;
@@ -124,7 +126,13 @@ public final class Ledger {
     return BigDecimal.valueOf(cents, 2).setScale(2, RoundingMode.UNNECESSARY).toPlainString();
   }
 
+  /** Read/write compatibility for the renamed expense label; IDs and notes remain unchanged. */
+  public static String canonicalCategory(String type, String category) {
+    return "expense".equals(type) && "玩具".equals(category) ? "手办" : category;
+  }
+
   public static String emoji(String type, String category) {
+    category = canonicalCategory(type, category);
     String[] names = "income".equals(type) ? INCOME : EXPENSE;
     String[] icons = "income".equals(type) ? INCOME_EMOJI : EXPENSE_EMOJI;
     for (int i = 0; i < names.length; i++) if (names[i].equals(category)) return icons[i];
@@ -280,7 +288,8 @@ public final class Ledger {
     for (Entry r : records) {
       if (!allMonths && !r.date.startsWith(month)) continue;
       if (!"all".equals(type) && !r.type.equals(type)) continue;
-      if (!"全部分类".equals(category) && !r.category.equals(category)) continue;
+      if (!"全部分类".equals(category) && !r.category.equals(canonicalCategory(r.type, category)))
+        continue;
       if (!query.matches(r)) continue;
       out.add(r);
     }
@@ -309,6 +318,11 @@ public final class Ledger {
   public static JSONObject backup(
       List<Entry> records, Map<String, Long> budgets, String theme, JSONObject lastCategories)
       throws JSONException {
+    JSONObject categoryPreferences =
+        lastCategories == null ? new JSONObject() : new JSONObject(lastCategories.toString());
+    Object previousExpense = categoryPreferences.opt("expense");
+    if (previousExpense instanceof String)
+      categoryPreferences.put("expense", canonicalCategory("expense", (String) previousExpense));
     JSONArray rows = new JSONArray();
     List<Entry> sorted = new ArrayList<>(records);
     sorted.sort(Comparator.comparing((Entry r) -> r.date).thenComparingLong(r -> r.timestamp));
@@ -332,7 +346,7 @@ public final class Ledger {
             new JSONObject()
                 .put("budgets", budgetObject)
                 .put("theme", theme)
-                .put("lastCat", lastCategories));
+                .put("lastCat", categoryPreferences));
   }
 
   public static final class ImportData {
@@ -370,6 +384,7 @@ public final class Ledger {
         if (category.isEmpty()) category = "其他";
         String note = truncate(row.optString("note", ""), 40);
         long time = row.optLong("ts", 0);
+        // Keep the original category for legacy IDs; Entry canonicalizes it only after hashing.
         String base = row.optString("id", "");
         if (base.isEmpty() || "null".equals(base))
           base = legacyId(date, cents, type, category, note, time);

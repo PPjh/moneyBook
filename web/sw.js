@@ -1,13 +1,14 @@
 /* 轻记账 · 导航网络优先，静态资源缓存优先。按应用路径隔离缓存。 */
 const CACHE_PREFIX = 'jz-' + self.registration.scope;
-const VERSION = CACHE_PREFIX + '1.5.13';
+const VERSION = CACHE_PREFIX + '1.5.14';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png',
-  './icon-maskable-512.png'
+  './icon-maskable-512.png',
+  './category-toy.png'
 ];
 
 self.addEventListener('install', (e) => {

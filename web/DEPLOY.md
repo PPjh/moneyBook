@@ -66,11 +66,13 @@ web/dist/
 ├── icon-192.png
 ├── icon-512.png
 ├── icon-maskable-512.png
+├── category-toy.png
 └── .nojekyll
 ```
 
 将 `web/dist/` 作为站点内容目录，确保 `index.html` 位于公开站点根路径。
-不需要上传测试脚本、截图、图标原图或整个源码仓库。
+不需要上传测试脚本、截图、`assets/icon-source.png` 等应用图标制作原图或整个源码仓库。
+`category-toy.png` 是手办图标的运行资源，必须与 `index.html` 一起上传。
 
 - **手动上传**：在原有站点上传新的 `web/dist/` 文件夹，沿用原 HTTPS 地址。
 - **Git 自动构建**：以仓库为构建根目录，命令为 `node web/build.mjs && node web/check.mjs`，输出目录为 `web/dist`。

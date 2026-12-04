@@ -1,6 +1,6 @@
 /* 轻记账 · 打包（零依赖）
    用法： 仓库根目录运行 node web/build.mjs，或在 web/ 内运行 node build.mjs
-   产出： web/dist/ —— 6 个应用文件 + .nojekyll，可用于静态托管 */
+   产出： web/dist/ —— 7 个应用文件 + .nojekyll，可用于静态托管 */
 import { mkdirSync, copyFileSync, writeFileSync, rmSync, existsSync, statSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -15,7 +15,8 @@ const FILES = [
   'sw.js',
   'icon-192.png',
   'icon-512.png',
-  'icon-maskable-512.png'
+  'icon-maskable-512.png',
+  'category-toy.png'
 ];
 
 // 先验证输入再更新生成目录，缺少文件时保留上一次打包结果。

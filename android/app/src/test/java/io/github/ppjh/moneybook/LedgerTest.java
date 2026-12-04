@@ -321,9 +321,12 @@ public class LedgerTest {
     assertEquals("生鲜", Ledger.EXPENSE[1]);
     assertEquals("🥬", Ledger.emoji("expense", "生鲜"));
     assertFalse(Arrays.asList(Ledger.INCOME).contains("生鲜"));
-    assertEquals("玩具", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("娱乐") + 1]);
-    assertEquals("学习", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("玩具") + 1]);
+    assertEquals("手办", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("娱乐") + 1]);
+    assertEquals("学习", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("手办") + 1]);
+    assertEquals("🧸", Ledger.emoji("expense", "手办"));
     assertEquals("🧸", Ledger.emoji("expense", "玩具"));
+    assertFalse(Arrays.asList(Ledger.EXPENSE).contains("玩具"));
+    assertFalse(Arrays.asList(Ledger.INCOME).contains("手办"));
     assertFalse(Arrays.asList(Ledger.INCOME).contains("玩具"));
     assertTrue(Arrays.asList(Ledger.EXPENSE).contains("理财"));
     assertFalse(Arrays.asList(Ledger.EXPENSE).contains("水电"));
@@ -336,18 +339,19 @@ public class LedgerTest {
   }
 
   @Test
-  public void toyExpenseKeepsCategoryAmountAndExistingRowsThroughBackup() throws Exception {
+  public void collectibleExpenseKeepsCategoryAmountAndExistingRowsThroughBackup() throws Exception {
     List<Ledger.Entry> rows =
         Arrays.asList(
-            new Ledger.Entry("toy", "expense", 12990, "玩具", "积木", "2026-12-04", 1),
+            new Ledger.Entry("toy", "expense", 12990, "手办", "积木", "2026-12-04", 1),
             new Ledger.Entry("existing-fresh", "expense", 3850, "生鲜", "买菜", "2026-12-01", 2),
             new Ledger.Entry("existing-income", "income", 500000, "工资", "", "2026-12-01", 3));
-    assertEquals("🧸", Ledger.emoji("expense", "玩具"));
+    assertEquals("🧸", Ledger.emoji("expense", "手办"));
+    assertEquals(1, Ledger.filter(rows, "2026-12", false, "expense", "手办", ">100").size());
     assertEquals(1, Ledger.filter(rows, "2026-12", false, "expense", "玩具", ">100").size());
     assertEquals(
-        "toy", Ledger.filter(rows, "2026-12", false, "all", "全部分类", "玩具 >=129.90").get(0).id);
-    assertEquals(0, Ledger.filter(rows, "2026-12", false, "expense", "玩具", "<=129.89").size());
-    assertEquals(Long.valueOf(12990), Ledger.byCategory(rows).get("玩具"));
+        "toy", Ledger.filter(rows, "2026-12", false, "all", "全部分类", "手办 >=129.90").get(0).id);
+    assertEquals(0, Ledger.filter(rows, "2026-12", false, "expense", "手办", "<=129.89").size());
+    assertEquals(Long.valueOf(12990), Ledger.byCategory(rows).get("手办"));
     assertEquals(16840, Ledger.total(rows, false));
     assertEquals(500000, Ledger.total(rows, true));
     Ledger.ImportData restored =
@@ -356,9 +360,9 @@ public class LedgerTest {
     assertEquals(3, restored.entries.size());
     assertEquals(0, restored.skipped);
     Ledger.Entry toy =
-        Ledger.filter(restored.entries, "2026-12", false, "expense", "玩具", "").get(0);
+        Ledger.filter(restored.entries, "2026-12", false, "expense", "手办", "").get(0);
     assertEquals("toy", toy.id);
-    assertEquals("玩具", toy.category);
+    assertEquals("手办", toy.category);
     assertEquals(12990, toy.amount);
     assertEquals("积木", toy.note);
     Ledger.Entry fresh =
@@ -369,6 +373,76 @@ public class LedgerTest {
         Ledger.filter(restored.entries, "2026-12", false, "income", "工资", "").get(0);
     assertEquals("existing-income", income.id);
     assertEquals(500000, income.amount);
+  }
+
+  @Test
+  public void oldToyExpenseAndNewCollectibleShareCategoryWithoutChangingFields() throws Exception {
+    assertEquals("手办", Ledger.canonicalCategory("expense", "玩具"));
+    assertEquals("手办", Ledger.canonicalCategory("expense", "手办"));
+    assertEquals("玩具", Ledger.canonicalCategory("income", "玩具"));
+    assertEquals("玩具车", Ledger.canonicalCategory("expense", "玩具车"));
+    assertEquals(" 玩具", Ledger.canonicalCategory("expense", " 玩具"));
+    Ledger.ImportData imported =
+        Ledger.parse(
+            "[{\"id\":\"old-toy\",\"type\":\"expense\",\"amount\":12990,\"cat\":\"玩具\",\"note\":\"玩具店购买，备注不改\",\"date\":\"2026-12-04\",\"ts\":1234},"
+                + "{\"id\":\"new-collectible\",\"type\":\"expense\",\"amount\":5000,\"cat\":\"手办\",\"note\":\"新收藏\",\"date\":\"2026-12-04\",\"ts\":1235},"
+                + "{\"id\":\"old-income\",\"type\":\"income\",\"amount\":3200,\"cat\":\"玩具\",\"note\":\"玩具收入\",\"date\":\"2026-12-04\",\"ts\":1236}]");
+    List<Ledger.Entry> rows = imported.entries;
+    Ledger.Entry old = Ledger.filter(rows, "2026-12", false, "expense", "手办", "=129.90").get(0);
+    assertEquals("old-toy", old.id);
+    assertEquals(12990, old.amount);
+    assertEquals("手办", old.category);
+    assertEquals("玩具店购买，备注不改", old.note);
+    assertEquals("2026-12-04", old.date);
+    assertEquals(1234, old.timestamp);
+    assertEquals(2, Ledger.filter(rows, "2026-12", false, "expense", "玩具", "").size());
+    assertEquals(1, Ledger.filter(rows, "2026-12", false, "income", "玩具", "").size());
+    assertEquals(Long.valueOf(17990), Ledger.byCategory(rows).get("手办"));
+    assertFalse(Ledger.byCategory(rows).containsKey("玩具"));
+    assertEquals(2, Ledger.filter(rows, "2026-12", false, "all", "全部分类", "玩具").size());
+    JSONObject preferences = new JSONObject().put("expense", "玩具").put("income", "玩具");
+    JSONObject backup = Ledger.backup(rows, Collections.emptyMap(), "light", preferences);
+    assertEquals(
+        "手办", backup.getJSONObject("config").getJSONObject("lastCat").getString("expense"));
+    assertEquals("玩具", backup.getJSONObject("config").getJSONObject("lastCat").getString("income"));
+    assertEquals("玩具", preferences.getString("expense"));
+    Ledger.ImportData restored = Ledger.parse(backup.toString());
+    assertEquals(3, restored.entries.size());
+    assertEquals(0, restored.skipped);
+    Ledger.Entry restoredOld =
+        Ledger.filter(restored.entries, "2026-12", false, "expense", "手办", "=129.90").get(0);
+    assertEquals(old.json().toString(), restoredOld.json().toString());
+  }
+
+  @Test
+  public void oldToyLegacyIdUsesOriginalCategoryBeforeCanonicalization() throws Exception {
+    String original =
+        "[{\"type\":\"expense\",\"amount\":2334,\"cat\":\"玩具\",\"note\":\"玩具店买手办\",\"date\":\"2026-10-02\",\"ts\":1722222222222}]";
+    Ledger.Entry row = Ledger.parse(original).entries.get(0);
+    assertEquals("legacy-1v5albizri4xm", row.id);
+    assertEquals(
+        "legacy-1v5albizri4xm",
+        Ledger.legacyId("2026-10-02", 2334, "expense", "玩具", "玩具店买手办", 1722222222222L));
+    assertEquals(
+        "legacy-5jwxmp6xh0up",
+        Ledger.legacyId("2026-10-02", 2334, "expense", "手办", "玩具店买手办", 1722222222222L));
+    assertEquals("手办", row.category);
+    assertEquals(2334, row.amount);
+    assertEquals("玩具店买手办", row.note);
+    assertEquals(1722222222222L, row.timestamp);
+    Ledger.Entry repeated = Ledger.parse(original).entries.get(0);
+    assertEquals(row.id, repeated.id);
+    Ledger.Entry restored =
+        Ledger.parse(
+                Ledger.backup(
+                        Collections.singletonList(row),
+                        Collections.emptyMap(),
+                        "light",
+                        new JSONObject())
+                    .toString())
+            .entries
+            .get(0);
+    assertEquals(row.json().toString(), restored.json().toString());
   }
 
   @Test

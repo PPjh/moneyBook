@@ -29,7 +29,7 @@ const minSdk = gradle.match(/minSdk\s+(\d+)/)[1];
 const targetSdk = gradle.match(/targetSdk\s+(\d+)/)[1];
 const versionCode = gradle.match(/versionCode\s+(\d+)/)[1];
 const versionName = gradle.match(/versionName\s+'([^']+)'/)[1];
-const webVersion = gradle.match(/WEB_BACKUP_VERSION[^\n]*'"([^']+)"'/)?.[1] || '1.5.13';
+const webVersion = gradle.match(/WEB_BACKUP_VERSION[^\n]*'"([^']+)"'/)?.[1] || '1.5.14';
 const executable = name => join(jdk, 'bin', name + (process.platform === 'win32' ? '.exe' : ''));
 const androidJar = join(sdk, 'platforms', `android-${compileSdk}`, 'android.jar');
 const toolVersions = readdirSync(join(sdk, 'build-tools')).filter(name => /^\d+\.\d+\.\d+$/.test(name))
@@ -49,7 +49,7 @@ rmSync(work, { recursive: true, force: true });
 for (const name of ['gen', 'classes', 'dex']) mkdirSync(join(work, name), { recursive: true });
 // The HTML/CSS is copied byte-for-byte from the same source used by the PWA.
 mkdirSync(join(work, 'assets'), { recursive: true });
-for (const name of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png']) {
+for (const name of ['index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'category-toy.png']) {
   copyFileSync(join(root, '../web', name), join(work, 'assets', name));
 }
 copyFileSync(join(root, 'app/src/main/web/native-adapter.js'), join(work, 'assets/native-adapter.js'));

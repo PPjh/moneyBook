@@ -655,10 +655,14 @@ if (app) {
     ok(man.display === 'standalone', 'manifest 要求独立窗口（无地址栏）');
   }
 
-  const deployFiles = ['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'];
+  const deployFiles = ['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'category-toy.png'];
 
   // Web 源码位于 web/；部署 web/dist/ 的内容，公开 URL 不增加 /web/。
   for (const f of deployFiles) ok(existsSync(join(DIR, f)), 'Web 项目包含部署文件：' + f);
+  const toyPng = existsSync(join(DIR, 'category-toy.png')) ? readFileSync(join(DIR, 'category-toy.png')) : Buffer.alloc(0);
+  ok(toyPng.length >= 33 && toyPng.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
+     toyPng.readUInt32BE(8) === 13 && toyPng.toString('ascii', 12, 16) === 'IHDR' && toyPng.readUInt32BE(16) > 0 && toyPng.readUInt32BE(20) > 0,
+     '手办分类图片具有 PNG 签名、IHDR 与有效尺寸');
   ok(existsSync(join(DIR, '.nojekyll')), 'Web 项目有 .nojekyll（跳过 GitHub Pages 的 Jekyll）');
   ok(existsSync(join(DIR, '..', '.gitignore')), '统一仓库根目录有 .gitignore');
 
@@ -713,6 +717,7 @@ if (app) {
 
 /* =========== 12. 分类与总结余 =========== */
 {
+  const toyImage = /<img\b[^>]*\bclass="category-image"[^>]*\bsrc="category-toy\.png"[^>]*>/;
   const M = todayLocal().slice(0, 7);   // 明细列表只显示当前月份，测试数据得用当月
   const seed = {
     'jz.records.v1': JSON.stringify([
@@ -728,11 +733,12 @@ if (app) {
   if (app4) {
     const e = app4.els, jz = app4.windowShim.__jz;
     const names = jz.CATS.expense.map((c) => c[0]);
-    ok(['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜', '玩具'].every((n) => names.includes(n)), '自定义添加的分类都在', names.join('/'));
+    ok(['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜', '手办'].every((n) => names.includes(n)), '自定义添加的分类都在', names.join('/'));
+    ok(!names.includes('玩具'), '新建支出仅提供手办，不重复提供旧分类名');
     ok(!names.includes('水电') && !names.includes('宠物'), '新建支出不提供水电与宠物分类');
     eq(names.length,21,'支出分类共 21 类');
     eq(names.indexOf('生鲜'),names.indexOf('餐饮')+1,'生鲜排在餐饮之后');
-    eq(names.indexOf('玩具'),names.indexOf('娱乐')+1,'玩具排在娱乐之后');
+    eq(names.indexOf('手办'),names.indexOf('娱乐')+1,'手办排在娱乐之后');
     ok(jz.CATS.expense.every((c) => c.length === 2 && !!c[1]), '每个支出分类都有 emoji');
     ok(new Set(names).size === names.length, '分类名不重复');
     ok(names.indexOf('数码') > names.indexOf('通讯'), '数码排在通讯之后，位置合理');
@@ -740,10 +746,22 @@ if (app) {
     step('打开记账面板渲染分类宫格', () => e.get('fab').onclick());
     const grid = e.get('cats').innerHTML;
     eq((grid.match(/data-cat="/g) || []).length, jz.CATS.expense.length, '宫格渲染出全部分类（' + jz.CATS.expense.length + ' 个）');
-    for (const n of ['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜', '玩具']) {
+    for (const n of ['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜', '手办']) {
       ok(grid.includes('data-cat="' + n + '"'), n + ' 出现在宫格');
     }
-    ok(/🍿/.test(grid) && /🥤/.test(grid) && /🪙/.test(grid) && /💻/.test(grid) && /🔧/.test(grid) && /🥬/.test(grid) && /🧸/.test(grid), '新增分类都有图标');
+    ok(/🍿/.test(grid) && /🥤/.test(grid) && /🪙/.test(grid) && /💻/.test(grid) && /🔧/.test(grid) && /🥬/.test(grid) && toyImage.test(grid), '新增分类都有图标');
+    const toyButton = (grid.match(/<button\b[^>]*data-cat="手办"[^>]*>([\s\S]*?)<\/button>/) || [])[1] || '';
+    ok(toyImage.test(toyButton), '手办分类选择按钮使用固定图片');
+    eq((grid.match(/src="category-toy\.png"/g) || []).length, 1, '分类选择器只为手办使用该图片');
+    eq(jz.CATS.expense.find(c => c[0] === '手办')[1], '🧸', '手办分类仍保留纯文本 emoji 数据');
+    ok(toyImage.test(jz.catIcon('expense', '手办')), '手办支出图标使用固定内置图片');
+    ok(toyImage.test(jz.catIcon('expense', '玩具')), '旧玩具支出分类名也使用固定内置图片');
+    eq(jz.catIcon('income', '手办'), '📦', '手办图片只用于支出分类');
+    eq(jz.catIcon('income', '玩具'), '📦', '旧玩具收入分类名不使用手办图片');
+    eq(jz.catIcon('expense', '维修'), '🔧', '其他分类继续使用原 emoji');
+    for (const unknown of ['../category-toy.png', 'https://example.com/custom.png', '<img src="custom.png" onerror="alert(1)">', '__proto__']) {
+      eq(jz.catIcon('expense', unknown), '📦', '未知分类不生成任意图片路径：' + unknown);
+    }
 
     // 1000.00 − (123.45 + 5.00 + 20.00) = 851.55
     eq(e.get('meBalance').textContent, '¥851.55', '总结余 = 全部收入 − 全部支出');
@@ -758,7 +776,7 @@ if (app) {
       ok(/零食/.test(list) && /饮品/.test(list) && /token/.test(list), '新分类正常显示');    });
   }
 
-  for(const [category,icon,note] of [['维修','🔧','修水管'],['生鲜','🥬','买蔬菜'],['玩具','🧸','积木']]) step(category+'支出新增、筛选、编辑、统计与备份互导', () => {
+  for(const [category,icon,note] of [['维修','🔧','修水管'],['生鲜','🥬','买蔬菜'],['手办','🧸','积木']]) step(category+'支出新增、筛选、编辑、统计与备份互导', () => {
     const repair = runApp({ storageMode: 'ok', seed });
     const e = repair.els, jz = repair.windowShim.__jz;
     e.get('fab').onclick();
@@ -768,7 +786,7 @@ if (app) {
     const record = recs(repair).find(r => r.cat === category);
     eq(record && record.amount, 18850, category+'支出按分保存');
     eq(recs(repair).length, 5, '新增'+category+'不影响原账目');
-    ok(e.get('listBox').innerHTML.includes(icon), category+'明细使用对应图标');
+    ok(category === '手办' ? toyImage.test(e.get('listBox').innerHTML) : e.get('listBox').innerHTML.includes(icon), category+'明细使用对应图标');
     ok(e.get('categoryFilter').innerHTML.includes('value="'+category+'"'), category+'出现在分类筛选');
     e.get('categoryFilter').value = category; e.get('categoryFilter').onchange();
     eq((e.get('listBox').innerHTML.match(/class="rec"/g) || []).length, 1, category+'筛选只返回对应记录');
@@ -776,9 +794,77 @@ if (app) {
     ok(e.get('cats').innerHTML.includes('cat on" data-cat="'+category+'"'), '编辑'+category+'时保持原分类');
     e.get('amt').value = '200'; e.get('sheetSave').onclick();
     ok(e.get('rankBox').innerHTML.includes(category) && /200\.00/.test(e.get('rankBox').innerHTML), category+'计入支出统计');
+    if (category === '手办') {
+      ok(toyImage.test(e.get('rankBox').innerHTML), '手办统计排行使用固定图片');
+      eq(jz.aggregate(recs(repair)).find(row => row.cat === '手办').emoji, '🧸', '手办聚合数据保留纯文本 emoji');
+      eq(jz.buildBackup().records.find(row => row.id === record.id).cat, '手办', '手办图片不改写备份分类名');
+      ok(!/category-toy\.png|category-image|<img/.test(JSON.stringify(jz.buildBackup())), '备份不包含图片路径或 HTML 标记');
+    }
     eq(jz.parseBackupText(JSON.stringify(jz.buildBackup())).records.find(r => r.id === record.id).cat, category, '备份恢复保留'+category+'分类');
     ok(jz.toCSV().includes(category+',200.00'), 'CSV 导出保留'+category+'分类与金额');
     ok(!jz.CATS.income.some(c => c[0] === category), '收入分类不变：'+category);
+  });
+
+  step('旧玩具支出兼容为手办并保留原记录与稳定 ID', () => {
+    const legacyRows = [
+      {id:'old-toy-with-id',type:'expense',amount:1234,cat:'玩具',note:'玩具收藏',date:'2026-10-01',ts:1711111111111},
+      {type:'expense',amount:2334,cat:'玩具',note:'玩具店买手办',date:'2026-10-02',ts:1722222222222},
+      {id:'new-figure',type:'expense',amount:3456,cat:'手办',note:'新手办',date:'2026-10-03',ts:1733333333333},
+      {id:'income-toy',type:'income',amount:4567,cat:'玩具',note:'玩具收入',date:'2026-10-04',ts:1744444444444},
+      {id:'partial-toy',type:'expense',amount:100,cat:'玩具收藏',note:'玩具二字不做全局替换',date:'2026-10-05',ts:1755555555555}
+    ];
+    // 改名前按原始“玩具”分类生成的固定 ID；重命名后仍需与历史导入去重保持一致。
+    const oldNoId = 'legacy-1v5albizri4xm';
+    const expectedRows = [
+      ['old-toy-with-id','expense',1234,'手办','玩具收藏','2026-10-01',1711111111111],
+      [oldNoId,'expense',2334,'手办','玩具店买手办','2026-10-02',1722222222222],
+      ['new-figure','expense',3456,'手办','新手办','2026-10-03',1733333333333],
+      ['income-toy','income',4567,'玩具','玩具收入','2026-10-04',1744444444444],
+      ['partial-toy','expense',100,'玩具收藏','玩具二字不做全局替换','2026-10-05',1755555555555]
+    ];
+    const fields = rows => rows.map(row => [row.id,row.type,row.amount,row.cat,row.note,row.date,row.ts]);
+    const migrated = runApp({seed:{
+      'jz.records.v1':JSON.stringify(legacyRows),
+      'jz.config.v1':JSON.stringify({autoExport:'off',snapOn:false,lastCat:{expense:'玩具',income:'玩具'}})
+    }}), e = migrated.els, jz = migrated.windowShim.__jz;
+    const normalized = jz.normalizeRows(legacyRows);
+    eq(normalized.bad, 0, '改名前后的有效分类记录均被接受');
+    eq(fields(normalized.records), expectedRows, '仅精确重命名旧支出分类，保留 ID、金额、日期、时间戳与备注');
+    eq(normalized.records[1].id, oldNoId, '无 ID 旧记录保留按改名前分类生成的稳定 ID');
+    eq(fields(jz.normalizeRows(normalized.records).records), expectedRows, '规范化结果再次处理时不漂移或重复改名');
+    eq(legacyRows[1].cat, '玩具', '规范化不修改传入的旧备份对象');
+    for (const payload of [legacyRows, {app:'轻记账',version:1,records:legacyRows}]) {
+      const parsed = jz.parseBackupText(JSON.stringify(payload));
+      eq(parsed.ok, true, '旧分类 JSON 备份或裸数组可正常解析');
+      eq(fields(parsed.records), expectedRows, '有 ID 与无 ID 的旧备份记录规范化后完整保留');
+    }
+    const expenseTotals = jz.aggregate(normalized.records.filter(row => row.type === 'expense'));
+    const figureTotal = expenseTotals.find(row => row.cat === '手办');
+    eq(figureTotal && figureTotal.cents, 7024, '旧玩具与新手办支出合并统计到手办');
+    eq(figureTotal && figureTotal.n, 3, '改名前后记录笔数均计入同一手办分类');
+    ok(!expenseTotals.some(row => row.cat === '玩具'), '支出统计不产生旧分类名的重复分组');
+    eq(expenseTotals.find(row => row.cat === '玩具收藏').cents, 100, '相近分类名不被重命名或混入手办统计');
+    const backup = jz.buildBackup();
+    eq(fields(backup.records), expectedRows, '加载旧账本后导出使用规范分类并保留完整记录数据');
+    eq(backup.config.lastCat.expense, '手办', '记忆的旧支出分类规范化为手办');
+    eq(backup.config.lastCat.income, '玩具', '记忆的收入分类原名不变');
+    ok(jz.toCSV().includes('手办,23.34,玩具店买手办'), 'CSV 使用新分类名并保留备注里的玩具文本');
+    e.get('monthPicker').value='2026-10'; e.get('monthPicker').onchange();
+    eq((e.get('listBox').innerHTML.match(/src="category-toy\.png"/g) || []).length, 3, '旧记录与新记录明细统一使用手办图片');
+    e.get('fab').onclick();
+    ok(e.get('cats').innerHTML.includes('cat on" data-cat="手办"'), '旧配置默认选中手办分类');
+    ok(!e.get('cats').innerHTML.includes('data-cat="玩具"'), '旧配置不会增加旧玩具分类按钮');
+    e.get('sheetCancel').onclick();
+    fire(e.get('listSeg'),'click',{filter:'expense'});
+    e.get('categoryFilter').value='手办'; e.get('categoryFilter').onchange();
+    eq(e.get('listCount').textContent, '3 笔记录', '手办筛选同时找到改名前后的支出');
+    fire(e.get('listBox'),'click',{id:'old-toy-with-id'});
+    ok(e.get('cats').innerHTML.includes('cat on" data-cat="手办"'), '编辑旧玩具支出时选中手办');
+    eq(e.get('amt').value, '12.34', '编辑旧分类保留原金额');
+    eq(e.get('note').value, '玩具收藏', '编辑旧分类保留含玩具的备注');
+    e.get('sheetSave').onclick();
+    eq(recs(migrated).find(row => row.id === 'old-toy-with-id').cat, '手办', '保存旧记录时只采用新分类名');
+    eq(recs(migrated).find(row => row.id === oldNoId).amount, 2334, '保存旧账本后无 ID 历史记录的稳定 ID 与金额仍保留');
   });
 
   for(const legacyCat of ['水电','宠物']){
@@ -1195,12 +1281,18 @@ if (app) {
 {
   const src = readFileSync(join(DIR,'sw.js'),'utf8'), handlers = {}, deleted = [], waited = [];
   const scope = 'https://example.com/moneybook/', prefix = 'jz-' + scope;
-  let failInstall = false, activated = false, cached = true, requestedCache = '';
-  const cache = { addAll:async reqs=>{ if(failInstall) throw new Error('missing asset'); eq(reqs.length,6,'安装完整预缓存 6 个外壳地址'); }, put:async()=>{} };
+  let failInstall = false, activated = false, cached = true, requestedCache = '', requestedResource = '', networkFetches = 0;
+  const allowedAssets = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './category-toy.png'];
+  const cache = { addAll:async reqs=>{
+    if(failInstall) throw new Error('missing asset');
+    eq(reqs.length,7,'安装完整预缓存 7 个外壳地址');
+    ok(reqs.some(req=>req.url === './category-toy.png'),'预缓存明确包含手办分类图片');
+    eq(Array.from(reqs,req=>req.url).sort(),allowedAssets.slice().sort(),'预缓存严格限制为本应用允许的 7 个资源');
+  }, put:async()=>{} };
   const shim = {
     self:{registration:{scope},addEventListener:(name,fn)=>handlers[name]=fn,skipWaiting:()=>{activated=true;},clients:{claim:async()=>{}}},
-    caches:{open:async()=>cache,keys:async()=>[prefix+'1.4.3',prefix+appVersion,'another-app','jz-https://example.com/other/1.0.0'],delete:async name=>deleted.push(name),match:async(key,opts)=>{requestedCache=opts.cacheName;return cached?new Response('cached-page',{status:200}):undefined;}},
-    fetch:async()=>new Response('server-error',{status:500}),
+    caches:{open:async()=>cache,keys:async()=>[prefix+'1.4.3',prefix+appVersion,'another-app','jz-https://example.com/other/1.0.0'],delete:async name=>deleted.push(name),match:async(key,opts)=>{requestedCache=opts.cacheName;requestedResource=typeof key === 'string'?key:key.url;return cached?new Response(requestedResource.includes('category-toy.png')?'cached-toy':'cached-page',{status:200}):undefined;}},
+    fetch:async()=>{networkFetches++;return new Response('server-error',{status:500});},
     Request:class{constructor(url,opts){this.url=url;this.cache=opts.cache;}}, Response, URL, location:{origin:'https://example.com'}
   };
   runInNewContext(src,shim);
@@ -1221,9 +1313,24 @@ if (app) {
   cached=false;
   handlers.fetch({request:req,respondWith:p=>response=p,waitUntil:p=>waited.push(p)});
   eq((await response).status,503,'没有缓存时返回明确的离线错误页');
+  cached=true;
+  const fetchesBeforeToy = networkFetches;
+  handlers.fetch({request:{method:'GET',mode:'cors',url:scope+'category-toy.png'},respondWith:p=>response=p,waitUntil:p=>waited.push(p)});
+  eq(await (await response).text(),'cached-toy','手办图片优先返回离线缓存');
+  eq(networkFetches,fetchesBeforeToy,'命中手办图片缓存时不请求网络');
+  eq(requestedResource,scope+'category-toy.png','手办图片查找自身资源地址');
+  eq(requestedCache,prefix+appVersion,'手办图片只查找当前应用版本缓存');
   let intercepted=false;
   handlers.fetch({request:{method:'GET',mode:'cors',url:'https://example.com/other/backup.json'},respondWith:()=>intercepted=true});
   eq(intercepted,false,'不缓存同域下其他应用的数据');
+  for (const url of [scope+'backup.json',scope+'custom.png','https://example.com/other/category-toy.png','https://other.example/category-toy.png']) {
+    intercepted=false;
+    handlers.fetch({request:{method:'GET',mode:'cors',url},respondWith:()=>intercepted=true});
+    eq(intercepted,false,'新增手办图片不扩大静态资源缓存范围：'+url);
+  }
+  intercepted=false;
+  handlers.fetch({request:{method:'POST',mode:'cors',url:scope+'category-toy.png'},respondWith:()=>intercepted=true});
+  eq(intercepted,false,'手办图片只缓存 GET 请求');
 }
 
 /* ---------------- 输出 ---------------- */

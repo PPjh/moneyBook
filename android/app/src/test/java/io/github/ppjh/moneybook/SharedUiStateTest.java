@@ -28,6 +28,40 @@ public class SharedUiStateTest {
   }
 
   @Test
+  public void strictStorageCanonicalizesOnlyOldExpenseCategory() throws Exception {
+    JSONObject expense = row().put("cat", "玩具").put("note", "玩具备注不改");
+    JSONObject income = row().put("id", "income-id").put("type", "income").put("cat", "玩具");
+    java.util.List<Ledger.Entry> rows =
+        SharedUiState.strictRecords(new JSONArray().put(expense).put(income).toString());
+    Ledger.Entry canonical = rows.get(0);
+    assertEquals("手办", canonical.category);
+    assertEquals("original-native-id", canonical.id);
+    assertEquals(1250, canonical.amount);
+    assertEquals("玩具备注不改", canonical.note);
+    assertEquals("2026-10-18", canonical.date);
+    assertEquals(1792281600000L, canonical.timestamp);
+    assertEquals("玩具", rows.get(1).category);
+    assertEquals("income-id", rows.get(1).id);
+    assertEquals("玩具", expense.getString("cat"));
+    Ledger.Entry repeated =
+        SharedUiState.strictRecords(new JSONArray().put(canonical.json()).toString()).get(0);
+    assertEquals(canonical.json().toString(), repeated.json().toString());
+  }
+
+  @Test
+  public void configurationCanonicalizesOnlyExpensePreference() throws Exception {
+    JSONObject source =
+        new JSONObject().put("lastCat", new JSONObject().put("expense", "玩具").put("income", "玩具"));
+    JSONObject clean = SharedUiState.cleanConfig(source);
+    assertEquals("手办", clean.getJSONObject("lastCat").getString("expense"));
+    assertEquals("玩具", clean.getJSONObject("lastCat").getString("income"));
+    assertEquals("玩具", source.getJSONObject("lastCat").getString("expense"));
+    JSONObject repeated = SharedUiState.cleanConfig(clean);
+    assertEquals("手办", repeated.getJSONObject("lastCat").getString("expense"));
+    assertEquals("玩具", repeated.getJSONObject("lastCat").getString("income"));
+  }
+
+  @Test
   public void emptyStorageWriteIsSupportedForExplicitClear() throws Exception {
     assertTrue(SharedUiState.strictRecords("[]").isEmpty());
   }

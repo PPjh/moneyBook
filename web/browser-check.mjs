@@ -277,12 +277,56 @@ try{
   await fallbackContext.close();
   results.push('compatibility: unsupported browser explicitly falls back to download');
 
+  // Real Service Worker + old-category compatibility, not just an HTTP-cache image check.
+  const figurines=await newTestPage({width:390,height:844}), figurinePage=figurines.page;
+  const oldToy={id:'legacy-toy',type:'expense',amount:5000,cat:'玩具',note:'原备注保持',date:month+'-02',ts:51};
+  const newFigure={id:'new-figurine',type:'expense',amount:2000,cat:'手办',note:'新记录',date:month+'-03',ts:52};
+  await figurinePage.evaluate(({oldToy,newFigure})=>{
+    const records=JSON.parse(localStorage.getItem('jz.records.v1'));records.push(oldToy,newFigure);
+    localStorage.setItem('jz.records.v1',JSON.stringify(records));
+    const config=JSON.parse(localStorage.getItem('jz.config.v1'));config.lastCat={expense:'玩具',income:'工资'};
+    localStorage.setItem('jz.config.v1',JSON.stringify(config));
+  },{oldToy,newFigure});
+  await figurinePage.reload({waitUntil:'networkidle'});
+  await figurinePage.locator('#categoryFilter').selectOption('手办');
+  assert.equal(await figurinePage.locator('#listCount').innerText(),'2 笔记录','old and new names share one category');
+  assert.equal(await figurinePage.locator('#categoryFilter option[value="玩具"]').count(),0);
+  assert.equal(await figurinePage.locator('#listBox .category-image').count(),2);
+  await figurinePage.waitForFunction(()=>[...document.querySelectorAll('#listBox .category-image')].every(img=>img.complete&&img.naturalWidth===1073&&img.naturalHeight===1465));
+  await figurinePage.locator('#fab').click();
+  assert.equal(await figurinePage.locator('#cats .cat.on').getAttribute('data-cat'),'手办','remembered old name selects figurines');
+  assert.equal(await figurinePage.locator('#cats .cat[data-cat="玩具"]').count(),0);
+  await figurinePage.locator('#sheetCancel').click();
+  await figurinePage.locator('button[data-view="stats"]').click();
+  const figureRank=figurinePage.locator('#rankBox .ri').filter({hasText:'手办'});
+  assert.equal(await figureRank.count(),1);assert.match(await figureRank.innerText(),/70\.00/);
+  assert.equal(await figureRank.locator('.category-image').count(),1);
+  await figurinePage.locator('#fileInput').setInputFiles({name:'old-toy-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify({records:[oldToy]}))});
+  await figurinePage.locator('#panelMerge').click();
+  const restoredFigures=await figurinePage.evaluate(()=>window.__jz.buildBackup().records);
+  assert.equal(restoredFigures.length,rows.length+2,'merging old backup does not duplicate an ID');
+  assert.deepEqual(restoredFigures.filter(r=>[oldToy.id,newFigure.id].includes(r.id)).map(r=>[r.id,r.cat,r.amount,r.note]).sort(),[['legacy-toy','手办',5000,'原备注保持'],['new-figurine','手办',2000,'新记录']]);
+  assert.equal(await figurinePage.evaluate(async()=>{
+    const response=await caches.match(new URL('category-toy.png',location.href).href);
+    return response&&(await response.arrayBuffer()).byteLength;
+  }),readFileSync(join(dir,'category-toy.png')).length,'PNG is present in the real SW cache');
+  const figureCdp=await figurines.context.newCDPSession(figurinePage);
+  await figureCdp.send('Network.enable');await figureCdp.send('Network.setCacheDisabled',{cacheDisabled:true});
+  await figurines.context.setOffline(true);await figurinePage.reload({waitUntil:'networkidle'});
+  await figurinePage.locator('button[data-view="list"]').click();
+  assert.equal(await figurinePage.locator('#listBox .category-image').count(),2);
+  await figurinePage.waitForFunction(()=>[...document.querySelectorAll('#listBox .category-image')].every(img=>img.complete&&img.naturalWidth===1073));
+  assert.equal(await figurinePage.evaluate(()=>window.__jz.buildBackup().records.filter(r=>r.cat==='手办').length),2);
+  await figurinePage.screenshot({path:screenshot('figurine-offline'),fullPage:true});
+  await figurines.context.close();
+  results.push('figurine image: original PNG cached by real SW and loaded offline with HTTP cache disabled; old toy names/defaults/backup merge normalize without duplicate IDs or lost amounts');
+
   // 在独立来源中先安装 Git 中的 1.4.3，再切换当前文件，验证真实旧缓存升级。
   const baseline = '0ee95bd';
   const oldIndex = execFileSync('git',['show',baseline+':index.html'],{cwd:repoDir});
   const oldSW = execFileSync('git',['show',baseline+':sw.js'],{cwd:repoDir});
   let old = true;
-  const assets = new Set(['index.html','sw.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png']);
+  const assets = new Set(['index.html','sw.js','manifest.json','icon-192.png','icon-512.png','icon-maskable-512.png','category-toy.png']);
   const server = createServer((req,res)=>{
     const name = new URL(req.url,'http://localhost').pathname.replace(/^\//,'') || 'index.html';
     if(!assets.has(name)){res.writeHead(404).end();return;}

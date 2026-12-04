@@ -59,7 +59,8 @@ public final class MainActivity extends Activity {
               "manifest.json",
               "icon-192.png",
               "icon-512.png",
-              "icon-maskable-512.png"));
+              "icon-maskable-512.png",
+              "category-toy.png"));
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final ExecutorService executor = Executors.newSingleThreadExecutor();
   private final Object operations = new Object();

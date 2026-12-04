@@ -11,6 +11,10 @@ const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const output = join(root, 'app/build/ui-checks'); mkdirSync(output, { recursive: true });
 const source = readFileSync(join(root, '../web/index.html'), 'utf8');
+const categoryImageName = 'category-toy.png';
+const categoryImageBytes = readFileSync(join(root, '../web', categoryImageName));
+assert.equal(categoryImageBytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),true,'custom category asset remains a PNG');
+const categoryImageDimensions = {width:categoryImageBytes.readUInt32BE(16),height:categoryImageBytes.readUInt32BE(20)};
 const adapter = readFileSync(join(root, 'app/src/main/web/native-adapter.js'), 'utf8');
 const activity = readFileSync(join(root, 'app/src/main/java/io/github/ppjh/moneybook/MainActivity.java'), 'utf8');
 const authentication = readFileSync(join(root, 'app/src/main/java/io/github/ppjh/moneybook/BiometricAuth.java'), 'utf8');
@@ -41,7 +45,7 @@ const server = createServer((request, response) => {
   }
   if (path === '/native/native-adapter.js') { response.writeHead(200, {'content-type':'text/javascript'}).end(adapter); return; }
   const name = path.split('/').pop();
-  if (['icon-192.png','icon-512.png','icon-maskable-512.png','manifest.json','sw.js'].includes(name)) {
+  if (['icon-192.png','icon-512.png','icon-maskable-512.png',categoryImageName,'manifest.json','sw.js'].includes(name)) {
     response.writeHead(200, {'content-type':name.endsWith('.png')?'image/png':name.endsWith('.js')?'text/javascript':'application/json'}).end(readFileSync(join(root,'../web',name))); return;
   }
   response.writeHead(404).end();
@@ -62,6 +66,8 @@ async function context(native, pin = null, options = {}) {
     const state = JSON.parse(sessionStorage.getItem('native-harness') || 'null') || {records:rows,config,pin,biometric:{enabled:!!pin,migrating:!!pin,available:true,deviceCredential:true,description:'使用系统指纹验证；可用手机锁屏密码备用'},locked:!!pin,snapshots:[],folder:{selected:true,name:'轻记账备份',granted:true,error:''},files:[]};
     state.locked = state.biometric.enabled; // Every page start needs a new native session.
     window.__nativeHarness = state;
+    // Simulate Entry's canonical read without silently bulk-writing old physical SQLite rows.
+    const canonicalRows=rows=>rows.map(row=>row.type==='expense'&&row.cat==='玩具'?{...row,cat:'手办'}:row);
     const save = () => sessionStorage.setItem('native-harness',JSON.stringify(state));
     const requireUnlocked=()=>{if(state.locked)throw Error('请先使用指纹解锁账本');};
     // Harness only: this represents a native OS callback, not a production page API.
@@ -73,12 +79,12 @@ async function context(native, pin = null, options = {}) {
     function call(op,a) {
       if(op==='info') return {version};
       if(op==='get') {
-        if(a.key==='jz.records.v1') return JSON.stringify(state.records);
+        if(a.key==='jz.records.v1') return JSON.stringify(canonicalRows(state.records));
         if(a.key==='jz.config.v1') return JSON.stringify({...state.config,pin:null,biometric:state.biometric}); return null;
       }
       if(op==='set') {
         requireUnlocked();
-        if(a.key==='jz.records.v1') { if(a.expected!==JSON.stringify(state.records)) throw Error('账本已更新'); state.records=JSON.parse(a.value); }
+        if(a.key==='jz.records.v1') { if(a.expected!==JSON.stringify(canonicalRows(state.records))) throw Error('账本已更新'); state.records=JSON.parse(a.value); }
         else { state.config=JSON.parse(a.value); delete state.config.pin; delete state.config.biometric; } save(); return true;
       }
       if(op==='theme'||op==='ready') return true;
@@ -88,16 +94,16 @@ async function context(native, pin = null, options = {}) {
       if(op==='snapshots') return state.snapshots;
       if(op==='snapshot') {
         requireUnlocked();
-        const snapshot={nativeId:'snapshot-'+Date.now(),ts:Date.now(),date:new Date().toISOString().slice(0,10),reason:a.reason,n:state.records.length,total:5600,rows:JSON.parse(JSON.stringify(state.records)),config:{budgets:state.config.budgets}};
+        const snapshot={nativeId:'snapshot-'+Date.now(),ts:Date.now(),date:new Date().toISOString().slice(0,10),reason:a.reason,n:state.records.length,total:5600,rows:JSON.parse(JSON.stringify(canonicalRows(state.records))),config:{budgets:state.config.budgets}};
         state.snapshots.unshift(snapshot);state.snapshots=state.snapshots.slice(0,10);save();return snapshot;
       }
       if(op==='retainSnapshots') {requireUnlocked();state.snapshots=state.snapshots.filter(s=>a.keep.includes(s.nativeId));save();return true;}
       if(op==='import') {
         requireUnlocked();
-        if(a.expected!==JSON.stringify(state.records))throw Error('账本已更新');
+        if(a.expected!==JSON.stringify(canonicalRows(state.records)))throw Error('账本已更新');
         const before=state.records.length;
-        if(a.mode==='replace'){state.records=a.rows;state.config.budgets=a.config.budgets||{};}
-        else {const have=new Set(state.records.map(r=>r.id));state.records.push(...a.rows.filter(r=>!have.has(r.id)));}
+        if(a.mode==='replace'){state.records=canonicalRows(a.rows);state.config.budgets=a.config.budgets||{};}
+        else {const have=new Set(state.records.map(r=>r.id));state.records.push(...canonicalRows(a.rows).filter(r=>!have.has(r.id)));}
         save();return {ok:true,before,after:state.records.length,added:state.records.length-before,budgetSaved:true};
       }
       throw Error('Unsupported operation: '+op);
@@ -120,7 +126,7 @@ async function context(native, pin = null, options = {}) {
           }
           if(op==='backup') {
             if(state.failBackup)throw Error('设备存储空间不足');
-            state.files.push({text:JSON.stringify({records:state.records,config:{budgets:state.config.budgets}})});
+            state.files.push({text:JSON.stringify({records:canonicalRows(state.records),config:{budgets:state.config.budgets}})});
             state.config.lastFolderBackup=Date.now();state.config.lastExport=state.config.lastFolderBackup;
           }
           if(op==='chooseFolder'){state.folder={selected:true,name:'新备份目录',granted:true,error:''};state.config.backupTarget='folder';state.config.lastFolderBackup=0;value=state.folder;}
@@ -133,10 +139,16 @@ async function context(native, pin = null, options = {}) {
     };
   },{native,rows:options.rows || rows,config:{...config,...options.config},pin,version,noPointer:!!options.noPointer});
   const page = await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept());
-  await page.goto(origin+(native?'/native/':'/web/'),{waitUntil:'networkidle'});
-  return {ctx,page};
+  const response=await page.goto(origin+(native?'/native/':'/web/'),{waitUntil:'networkidle'});
+  return {ctx,page,response};
 }
 try {
+  for(const path of ['/web/','/native/']){
+    const response=await fetch(origin+path+categoryImageName);
+    assert.equal(response.status,200,'custom category image is explicitly served for '+path);
+    assert.equal(response.headers.get('content-type'),'image/png');
+    assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),createHash('sha256').update(categoryImageBytes).digest('hex'),'served image bytes match the local PNG');
+  }
   const web = await context(false), native = await context(true), p = native.page;
   for (const [type, field] of [['expense','EXPENSE'],['income','INCOME']]) {
     const icons = nativeCategories(field+'_EMOJI');
@@ -283,35 +295,81 @@ try {
     await page.locator('#fab').click();
     await page.waitForFunction(()=>document.activeElement===document.getElementById('amt'));
   }
-  async function checkExpenseCategory(isNative, scenario){
-    const {category,icon,note,image,previous,next}=scenario;
-    const test=await context(isNative), page=test.page;
+  async function checkCategoryImage(page,container,label,size){
+    const image=container.locator('img.category-image');
+    assert.equal(await image.count(),1,label+' contains exactly one custom image');
+    const actual=await image.evaluate(async el=>{
+      await el.decode();
+      const style=getComputedStyle(el),box=el.getBoundingClientRect();
+      return {complete:el.complete,naturalWidth:el.naturalWidth,naturalHeight:el.naturalHeight,src:el.currentSrc,objectFit:style.objectFit,width:box.width,height:box.height};
+    });
+    assert.equal(actual.complete,true,label+' image loads');
+    assert.ok(actual.naturalWidth>0&&actual.naturalHeight>0,label+' image has decoded pixels');
+    assert.deepEqual([actual.naturalWidth,actual.naturalHeight],[categoryImageDimensions.width,categoryImageDimensions.height],label+' keeps original pixel dimensions');
+    assert.equal(actual.src,new URL(categoryImageName,page.url()).href,label+' uses the fixed local image URL');
+    assert.equal(new URL(actual.src).origin,origin,label+' stays on the same origin');
+    assert.equal(actual.objectFit,'contain',label+' preserves the portrait aspect ratio');
+    assert.ok(Math.abs(actual.width-size)<0.5&&Math.abs(actual.height-size)<0.5,label+' uses its bounded icon slot');
+  }
+  async function checkExpenseCategory(isNative, scenario,theme='light'){
+    const {category,icon,note,image,previous,next,png}=scenario;
+    const test=await context(isNative,null,{hasTouch:!!png&&theme==='dark',config:{theme}}), page=test.page;
     const choice=()=>page.locator('#cats .cat[data-cat="'+category+'"]');
+    assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+    if(isNative&&png)assert.match(await test.response.headerValue('content-security-policy'),/img-src 'self' data:/,'native harness retains its same-origin image CSP');
     await openNewEntry(page);
     assert.equal(await page.locator('#cats .cat').count(),21,'new expenses offer exactly 21 active categories');
     const names=await page.locator('#cats .cat').evaluateAll(els=>els.map(el=>el.dataset.cat));
     assert.deepEqual(names.slice(names.indexOf(category)-1,names.indexOf(category)+2),[previous,category,next],category+' has the expected adjacent categories');
     if(category==='生鲜')assert.deepEqual(names.slice(0,2),['餐饮','生鲜'],'fresh produce follows dining in the picker');
-    assert.ok((await choice().innerText()).includes(icon),category+' uses its registered icon');
+    if(png){
+      await checkCategoryImage(page,choice(),'picker / '+theme,28);
+      assert.ok((await choice().boundingBox()).height<=74,'portrait image cannot enlarge the category button');
+      const otherIcons=await page.locator('#cats .cat').evaluateAll((els,custom)=>els.filter(el=>el.dataset.cat!==custom).map(el=>[el.dataset.cat,el.querySelector('.e').textContent,el.querySelectorAll('img').length]),category);
+      const expected=await page.evaluate(custom=>window.__jz.CATS.expense.filter(c=>c[0]!==custom).map(c=>[c[0],c[1],0]),category);
+      assert.deepEqual(otherIcons,expected,'other expense categories keep their emoji icons');
+      assert.equal(await page.evaluate(custom=>window.__jz.CATS.expense.find(c=>c[0]===custom)[1],category),icon,'metadata retains its text fallback');
+    } else assert.ok((await choice().innerText()).includes(icon),category+' uses its registered icon');
     await page.locator('#typeSeg button[data-type="income"]').click();
     assert.equal(await choice().count(),0,'income categories do not gain '+category);
+    if(png)assert.equal(await page.locator('#cats img.category-image').count(),0,'income picker retains emoji icons only');
     await page.locator('#typeSeg button[data-type="expense"]').click();
     await choice().click();
-    await page.locator('#amt').fill('36.80');await page.locator('#note').fill(note);
-    if(isNative)await page.screenshot({path:join(output,version+'-'+image+'.png')});
+    await page.locator('#amt').fill('36.80');
+    if(png){
+      await page.evaluate(()=>{window.__customImageBlurCount=0;document.getElementById('amt').addEventListener('blur',()=>window.__customImageBlurCount++);});
+      // The decorative image ignores pointer events, so hit its position as a user would.
+      const imageBox=await choice().locator('img').boundingBox();
+      const x=imageBox.x+imageBox.width/2,y=imageBox.y+imageBox.height/2;
+      if(theme==='dark')await page.touchscreen.tap(x,y);else await page.mouse.click(x,y);
+      assert.equal(await page.evaluate(()=>document.activeElement.id),'amt','choosing the image preserves amount focus');
+      assert.equal(await page.evaluate(()=>window.__customImageBlurCount),0,'image pointer selection does not blur the amount');
+      await checkCategoryImage(page,choice(),'selected picker / '+theme,28);
+    }
+    await page.locator('#note').fill(note);
+    if(isNative)await page.screenshot({path:join(output,version+'-'+image+(theme==='dark'?'-dark':'')+'.png')});
     await page.locator('#sheetSave').click();
     await page.locator('#categoryFilter').selectOption(category);
     assert.equal(await page.locator('#listBox .rec').count(),1,category+' filter excludes existing categories');
-    assert.ok((await page.locator('#listBox .rec .ico').innerText()).includes(icon));
+    if(png){
+      await checkCategoryImage(page,page.locator('#listBox .rec .ico'),'ledger / '+theme,30);
+      assert.ok((await page.locator('#listBox .rec').boundingBox()).height<=60,'image cannot enlarge the compact ledger row');
+    }else assert.ok((await page.locator('#listBox .rec .ico').innerText()).includes(icon));
     assert.match(await page.locator('#listBox .rec .amt').innerText(),/36\.80/);
     const entryId=await page.locator('#listBox .rec').getAttribute('data-id');
     await page.locator('#listBox .rec').click();
     assert.equal(await page.locator('#cats .cat.on').getAttribute('data-cat'),category,'editing keeps '+category+' selected');
+    if(png)await checkCategoryImage(page,choice(),'editing picker / '+theme,28);
     assert.equal(await page.locator('#amt').inputValue(),'36.80');
     await page.locator('#amt').fill('42.15');await page.locator('#sheetSave').click();
     assert.equal(await page.locator('#sumExp').innerText(),'¥98.15',category+' contributes to the monthly expense total');
     await page.locator('button[data-view="stats"]').click();
     assert.match(await page.locator('#rankBox .ri').filter({hasText:category}).innerText(),/42\.15/,category+' appears in expense ranking');
+    if(png){
+      const rank=page.locator('#rankBox .ri').filter({hasText:category});
+      await checkCategoryImage(page,rank,'ranking / '+theme,20);
+      assert.ok((await rank.boundingBox()).height<=60,'image cannot enlarge ranking rows');
+    }
     assert.ok((await page.locator('#donutCard .legend').innerText()).includes(category),category+' appears in chart legend');
     const exported=await page.evaluate(()=>{
       const backup=window.__jz.buildBackup();
@@ -328,6 +386,7 @@ try {
     await page.reload({waitUntil:'networkidle'});
     assert.equal(await page.locator('#listCount').innerText(),'4 笔记录',category+' and the three original records survive reopening');
     assert.equal(await page.locator('#listBox .rec').filter({hasText:note}).getAttribute('data-id'),entryId);
+    if(png)await checkCategoryImage(page,page.locator('#listBox .rec').filter({hasText:note}).locator('.ico'),'reopened ledger / '+theme,30);
     const reopened=await page.evaluate(()=>window.__jz.buildBackup().records);
     assert.equal(reopened.find(r=>r.id===entryId).cat,category);
     assert.equal(reopened.find(r=>r.id===entryId).amount,4215);
@@ -336,11 +395,70 @@ try {
   }
   for(const scenario of [
     {category:'生鲜',icon:'🥬',previous:'餐饮',next:'零食',note:'生鲜测试 · 蔬菜水果',image:'shengxian-entry'},
-    {category:'玩具',icon:'🧸',previous:'娱乐',next:'学习',note:'玩具测试 · 积木拼装',image:'toy-entry'}
+    {category:'手办',icon:'🧸',previous:'娱乐',next:'学习',note:'手办测试 · 收藏展示',image:'toy-image',png:true}
   ]){
-    for(const isNative of [false,true])await checkExpenseCategory(isNative,scenario);
+    for(const isNative of [false,true]){
+      await checkExpenseCategory(isNative,scenario);
+      if(scenario.png)await checkExpenseCategory(isNative,scenario,'dark');
+    }
     results.push(scenario.category+' expense: 21 active categories, expected icon and picker position, no income addition, add/edit/filter, monthly total/chart/ranking, JSON/CSV backup and reopen preserve new and original entries on Web/native');
   }
+  results.push('custom category PNG: original pixels and fixed same-origin URL, native harness image CSP, 28/30/20px contain slots, light/dark picker/detail/edit/rank/reopen, other emoji unchanged and image selection preserves amount focus; PWA Service Worker offline coverage is in browser-check.mjs, not an Android device claim');
+  for(const isNative of [false,true]){
+    const legacyWithoutId={type:'expense',amount:3300,cat:'玩具',note:'无 ID 旧玩具',date:'2026-01-04',ts:0};
+    const legacyId='legacy-1fd3n6ckgc7qe'; // Original pre-rename legacy hash, not recomputed from 手办.
+    const mixed=[
+      {id:'old-toy',type:'expense',amount:12345,cat:'玩具',note:'旧玩具记录',date:month+'-01',ts:1},
+      {id:'new-figure',type:'expense',amount:2550,cat:'手办',note:'新手办记录',date:month+'-02',ts:2},
+      {id:'income-toy',type:'income',amount:7000,cat:'玩具',note:'收入自定义类别',date:month+'-03',ts:3},
+      {id:legacyId,...legacyWithoutId}
+    ];
+    const expected=mixed.map(row=>row.type==='expense'&&row.cat==='玩具'?{...row,cat:'手办'}:row).sort((a,b)=>a.id.localeCompare(b.id));
+    const test=await context(isNative,null,{rows:mixed,config:{lastCat:{expense:'玩具',income:'工资'}}}),page=test.page;
+    if(isNative)assert.equal(await page.evaluate(()=>window.__nativeHarness.records.find(r=>r.id==='old-toy').cat),'玩具','native canonical reads do not bulk-write the old physical row');
+    assert.equal(await page.locator('#listBox .rec[data-id="income-toy"] .mid .c').innerText(),'玩具','unknown income category remains unchanged');
+    assert.equal(await page.locator('#listBox .rec[data-id="income-toy"] img.category-image').count(),0,'custom image is expense-only');
+    await openNewEntry(page);
+    assert.equal(await page.locator('#cats .cat.on').getAttribute('data-cat'),'手办','old remembered toy category selects figure');
+    assert.equal(await page.locator('#cats .cat[data-cat="玩具"]').count(),0,'picker exposes no old toy category');
+    await checkCategoryImage(page,page.locator('#cats .cat[data-cat="手办"]'),'legacy default picker',28);
+    await page.locator('#sheetCancel').click();
+    await page.locator('#listSeg button[data-filter="expense"]').click();
+    await page.locator('#categoryFilter').selectOption('手办');
+    assert.equal(await page.locator('#categoryFilter option[value="玩具"]').count(),0,'expense filters unify old toy with figure');
+    assert.equal(await page.locator('#listBox .rec').count(),2);
+    assert.deepEqual(await page.locator('#listBox .rec .mid .c').allInnerTexts(),['手办','手办']);
+    for(const id of ['old-toy','new-figure'])await checkCategoryImage(page,page.locator('#listBox .rec[data-id="'+id+'"] .ico'),'unified '+id+' ledger',30);
+    assert.equal(await page.locator('#sumExp').innerText(),'¥148.95');
+    await page.locator('button[data-view="stats"]').click();
+    const rank=page.locator('#rankBox .ri').filter({hasText:'手办'});
+    assert.equal(await rank.count(),1,'statistics aggregate both names into one expense category');
+    assert.match(await rank.innerText(),/148\.95/);
+    await checkCategoryImage(page,rank,'unified legacy ranking',20);
+    assert.ok((await page.locator('#donutCard .legend').innerText()).includes('手办'));
+    const backup=await page.evaluate(()=>window.__jz.buildBackup());
+    assert.deepEqual(backup.records.slice().sort((a,b)=>a.id.localeCompare(b.id)),expected,'canonical backup keeps original IDs, amounts, timestamps, dates and notes');
+    assert.equal(JSON.stringify(backup).includes(categoryImageName),false,'ledger backups store category text, not image markup or paths');
+    const csv=await page.evaluate(()=>window.__jz.toCSV());
+    assert.ok(csv.includes('支出,手办,123.45,旧玩具记录')&&csv.includes('支出,手办,25.50,新手办记录'));
+    assert.ok(csv.includes('支出,手办,33.00,无 ID 旧玩具'));
+    assert.ok(csv.includes('收入,玩具,70.00,收入自定义类别'));
+    await page.locator('button[data-view="me"]').click();
+    const legacyText=JSON.stringify({records:mixed.map(row=>row.id===legacyId?legacyWithoutId:row)});
+    if(isNative){
+      await page.evaluate(text=>{window.__nativeHarness.importText=text;},legacyText);
+      await page.locator('#restoreFileRow').click();
+    }else await page.locator('#fileInput').setInputFiles({name:'legacy-toy-fixture.json',mimeType:'application/json',buffer:Buffer.from(legacyText)});
+    await page.waitForFunction(()=>document.getElementById('panel').classList.contains('show'));
+    await page.locator('#panelMerge').click();
+    assert.deepEqual(await page.evaluate(()=>window.__jz.buildBackup().records.slice().sort((a,b)=>a.id.localeCompare(b.id))),expected,'merging an old-name backup does not duplicate stable IDs');
+    await page.locator('button[data-view="list"]').click();
+    await page.reload({waitUntil:'networkidle'});
+    assert.deepEqual(await page.evaluate(()=>window.__jz.buildBackup().records.slice().sort((a,b)=>a.id.localeCompare(b.id))),expected,'canonical names and identities survive reopen');
+    await checkCategoryImage(page,page.locator('#listBox .rec[data-id="old-toy"] .ico'),'reopened legacy ledger',30);
+    await test.ctx.close();
+  }
+  results.push('toy-to-figure compatibility: old expense names and remembered defaults canonicalize to figure, selector/filter/chart/PNG and backups unify both names, old backup merge deduplicates IDs, amounts/dates/timestamps/notes and unknown income names preserved; native fixture keeps old physical row until a real write');
   for(const isNative of [false,true]){
     for(const mode of ['mouse','touch','mouse-fallback']){
       const test=await context(isNative,null,{hasTouch:mode==='touch',noPointer:mode==='mouse-fallback',config:{lastCat:{expense:'水电',income:'工资'}}}), page=test.page;

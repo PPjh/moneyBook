@@ -65,7 +65,8 @@ public final class SharedUiState {
         } catch (ArithmeticException ignored) {
         }
       }
-    // PIN material, native biometric flags, directory URIs and arbitrary fields cannot be set by JS.
+    // PIN material, native biometric flags, directory URIs and arbitrary fields cannot be set by
+    // JS.
     return new JSONObject()
         .put("theme", theme)
         .put("autoExport", cycle)
@@ -82,7 +83,9 @@ public final class SharedUiState {
             new JSONObject()
                 .put(
                     "expense",
-                    Ledger.truncate(cats == null ? "餐饮" : cats.optString("expense", "餐饮"), 12))
+                    Ledger.canonicalCategory(
+                        "expense",
+                        Ledger.truncate(cats == null ? "餐饮" : cats.optString("expense", "餐饮"), 12)))
                 .put(
                     "income",
                     Ledger.truncate(cats == null ? "工资" : cats.optString("income", "工资"), 12)))
