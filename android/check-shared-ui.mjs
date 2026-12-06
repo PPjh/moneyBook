@@ -318,7 +318,7 @@ try {
     assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
     if(isNative&&png)assert.match(await test.response.headerValue('content-security-policy'),/img-src 'self' data:/,'native harness retains its same-origin image CSP');
     await openNewEntry(page);
-    assert.equal(await page.locator('#cats .cat').count(),21,'new expenses offer exactly 21 active categories');
+    assert.equal(await page.locator('#cats .cat').count(),22,'new expenses offer exactly 22 active categories');
     const names=await page.locator('#cats .cat').evaluateAll(els=>els.map(el=>el.dataset.cat));
     assert.deepEqual(names.slice(names.indexOf(category)-1,names.indexOf(category)+2),[previous,category,next],category+' has the expected adjacent categories');
     if(category==='生鲜')assert.deepEqual(names.slice(0,2),['餐饮','生鲜'],'fresh produce follows dining in the picker');
@@ -395,13 +395,14 @@ try {
   }
   for(const scenario of [
     {category:'生鲜',icon:'🥬',previous:'餐饮',next:'零食',note:'生鲜测试 · 蔬菜水果',image:'shengxian-entry'},
-    {category:'手办',icon:'🧸',previous:'娱乐',next:'学习',note:'手办测试 · 收藏展示',image:'toy-image',png:true}
+    {category:'会员',icon:'💳',previous:'娱乐',next:'手办',note:'会员测试 · 视频续费',image:'membership-entry'},
+    {category:'手办',icon:'🧸',previous:'会员',next:'学习',note:'手办测试 · 收藏展示',image:'toy-image',png:true}
   ]){
     for(const isNative of [false,true]){
       await checkExpenseCategory(isNative,scenario);
       if(scenario.png)await checkExpenseCategory(isNative,scenario,'dark');
     }
-    results.push(scenario.category+' expense: 21 active categories, expected icon and picker position, no income addition, add/edit/filter, monthly total/chart/ranking, JSON/CSV backup and reopen preserve new and original entries on Web/native');
+    results.push(scenario.category+' expense: 22 active categories, expected icon and picker position, no income addition, add/edit/filter, monthly total/chart/ranking, JSON/CSV backup and reopen preserve new and original entries on Web/native');
   }
   results.push('custom category PNG: original pixels and fixed same-origin URL, native harness image CSP, 28/30/20px contain slots, light/dark picker/detail/edit/rank/reopen, other emoji unchanged and image selection preserves amount focus; PWA Service Worker offline coverage is in browser-check.mjs, not an Android device claim');
   for(const isNative of [false,true]){
@@ -465,7 +466,7 @@ try {
       const choose=selector=>mode==='touch'?page.locator(selector).tap():page.locator(selector).click();
       if(mode==='mouse-fallback')assert.equal(await page.evaluate(()=>typeof window.PointerEvent),'undefined');
       await openNewEntry(page);
-      assert.equal(await page.locator('#cats .cat').count(),21,'new expenses offer exactly 21 active categories');
+      assert.equal(await page.locator('#cats .cat').count(),22,'new expenses offer exactly 22 active categories');
       assert.equal(await page.locator('#cats .cat[data-cat="水电"],#cats .cat[data-cat="宠物"]').count(),0,'retired categories cannot return through lastCat');
       assert.match(await page.locator('#cats .cat[data-cat="理财"]').innerText(),/📈/);
       await page.locator('#amt').fill('123.45');
@@ -515,7 +516,7 @@ try {
       await test.ctx.close();
     }
   }
-  results.push('finance and entry focus: Web/native mouse, real touchscreen.tap and no-PointerEvent mousedown fallback; 21 new categories, finance income/expense saves, zero amount blur/cursor reset on category/type selection, keyboard Tab/Space/Enter, note/date and guarded delayed focus; real Android IME still needs phone verification');
+  results.push('finance and entry focus: Web/native mouse, real touchscreen.tap and no-PointerEvent mousedown fallback; 22 new categories, finance income/expense saves, zero amount blur/cursor reset on category/type selection, keyboard Tab/Space/Enter, note/date and guarded delayed focus; real Android IME still needs phone verification');
   for(const isNative of [false,true]){
     for(const retired of ['水电','宠物']){
       const historic=[{id:'old-water',type:'expense',amount:1100,cat:'水电',note:'旧水电',date:month+'-01',ts:1},{id:'old-pet',type:'expense',amount:2200,cat:'宠物',note:'旧宠物',date:month+'-02',ts:2}];

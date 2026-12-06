@@ -315,13 +315,15 @@ public class LedgerTest {
 
   @Test
   public void categoriesMatchWeb() {
-    assertEquals(21, Ledger.EXPENSE.length);
+    assertEquals(22, Ledger.EXPENSE.length);
     assertEquals(7, Ledger.INCOME.length);
     assertEquals(Ledger.EXPENSE.length, Ledger.EXPENSE_EMOJI.length);
     assertEquals("生鲜", Ledger.EXPENSE[1]);
     assertEquals("🥬", Ledger.emoji("expense", "生鲜"));
     assertFalse(Arrays.asList(Ledger.INCOME).contains("生鲜"));
-    assertEquals("手办", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("娱乐") + 1]);
+    assertEquals("会员", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("娱乐") + 1]);
+    assertEquals("手办", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("会员") + 1]);
+    assertEquals("💳", Ledger.emoji("expense", "会员"));
     assertEquals("学习", Ledger.EXPENSE[Arrays.asList(Ledger.EXPENSE).indexOf("手办") + 1]);
     assertEquals("🧸", Ledger.emoji("expense", "手办"));
     assertEquals("🧸", Ledger.emoji("expense", "玩具"));

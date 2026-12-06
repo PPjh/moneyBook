@@ -1,6 +1,6 @@
 # 轻记账 · 安卓版
 
-当前版本 **1.2.7（测试版）**，支持 Android 8.0 及以上。
+当前版本 **1.2.8（测试版）**，支持 Android 8.0 及以上。
 界面直接复用 `web/index.html`，通过系统 WebView 离线显示；数据与系统能力使用 Java / SQLite。
 不是加载线上网站，也不把账目搬到浏览器存储；没有网络或全盘存储权限。
 与 [`web/`](../web/README.md) 共用仓库，分别维护版本，不自动同步账目。
@@ -102,7 +102,7 @@ node android/build-native.mjs --sdk "D:\CodexSpace\.android-toolchain\sdk" --jdk
 已检查 320–639 的 12 种手机宽度、单行筛选、空账本、超支、大金额、模拟加粗与两种显示密度；640／768／960／1440 保持桌面布局，PWA 仍保留自己的安全区避让。
 390 × 844 演示页的卡片高度保持不变，收起搜索栏后明细标题比 1.1.2 再上移约 53 CSS 像素，有备注的账目行高约 56.4 CSS 像素；这不是两台真机的实测值。
 本机模拟器缺少硬件加速，未完成启动。首轮 [GitHub Actions 标准 Gradle 测试、lint 与 APK 构建](https://github.com/PPjh/moneyBook/actions/runs/39206678570) 已通过；真机覆盖升级仍未完成，不能视为正式发布版。
-该云端记录属于旧提交；1.2.7 推送后由同一工作流重新检查，状态以对应提交的 GitHub Actions 为准，不沿用旧提交结果。
+该云端记录属于旧提交；1.2.8 推送后由同一工作流重新检查，状态以对应提交的 GitHub Actions 为准，不沿用旧提交结果。
 验收项目见 [TESTING.md](TESTING.md)。
 
 界面测试（需安装 Playwright 与可启动的 Edge／Chromium）：
@@ -129,7 +129,7 @@ node android/check-shared-ui.mjs
 - 标准 Gradle debug 与该脚本的签名可能不同；GitHub CI 的临时 debug 签名也不能当作稳定升级渠道。
 - 如果提示签名冲突，先保留数据并导出备份，不要直接卸载。后续正式发布需固定正式签名、递增版本号并独立安全备份密钥。
 - 已配置 [Android 检查和 APK 工作流](../.github/workflows/android.yml)，源码推送后运行测试、lint、打包并上传测试产物；运行状态见 GitHub Actions，未完成的运行不能视为验证通过。
-- 正式 APK 建议通过 GitHub Releases 发布，标签如 `android-v1.2.7`，不要将安装包积累进源码历史。
+- 正式 APK 建议通过 GitHub Releases 发布，标签如 `android-v1.2.8`，不要将安装包积累进源码历史。
 
 参见 [统一管理说明](../docs/PROJECT_MANAGEMENT.md)、[备份格式](../docs/BACKUP_FORMAT.md)、
 [Android 官方签名说明](https://developer.android.com/studio/publish/app-signing)。

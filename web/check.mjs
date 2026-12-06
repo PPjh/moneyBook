@@ -736,9 +736,11 @@ if (app) {
     ok(['零食', '饮品', 'token', '数码', '维修', '理财', '生鲜', '手办'].every((n) => names.includes(n)), '自定义添加的分类都在', names.join('/'));
     ok(!names.includes('玩具'), '新建支出仅提供手办，不重复提供旧分类名');
     ok(!names.includes('水电') && !names.includes('宠物'), '新建支出不提供水电与宠物分类');
-    eq(names.length,21,'支出分类共 21 类');
+    eq(names.length,22,'支出分类共 22 类');
     eq(names.indexOf('生鲜'),names.indexOf('餐饮')+1,'生鲜排在餐饮之后');
-    eq(names.indexOf('手办'),names.indexOf('娱乐')+1,'手办排在娱乐之后');
+    eq(names.indexOf('会员'),names.indexOf('娱乐')+1,'会员排在娱乐之后');
+    eq(names.indexOf('手办'),names.indexOf('会员')+1,'手办排在会员之后');
+    eq(jz.catIcon('expense','会员'),'💳','会员使用会员卡图标');
     ok(jz.CATS.expense.every((c) => c.length === 2 && !!c[1]), '每个支出分类都有 emoji');
     ok(new Set(names).size === names.length, '分类名不重复');
     ok(names.indexOf('数码') > names.indexOf('通讯'), '数码排在通讯之后，位置合理');
@@ -776,7 +778,7 @@ if (app) {
       ok(/零食/.test(list) && /饮品/.test(list) && /token/.test(list), '新分类正常显示');    });
   }
 
-  for(const [category,icon,note] of [['维修','🔧','修水管'],['生鲜','🥬','买蔬菜'],['手办','🧸','积木']]) step(category+'支出新增、筛选、编辑、统计与备份互导', () => {
+  for(const [category,icon,note] of [['维修','🔧','修水管'],['生鲜','🥬','买蔬菜'],['会员','💳','视频会员续费'],['手办','🧸','积木']]) step(category+'支出新增、筛选、编辑、统计与备份互导', () => {
     const repair = runApp({ storageMode: 'ok', seed });
     const e = repair.els, jz = repair.windowShim.__jz;
     e.get('fab').onclick();
