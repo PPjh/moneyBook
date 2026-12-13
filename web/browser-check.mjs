@@ -288,9 +288,10 @@ try{
     localStorage.setItem('jz.config.v1',JSON.stringify(config));
   },{oldToy,newFigure});
   await figurinePage.reload({waitUntil:'networkidle'});
-  await figurinePage.locator('#categoryFilter').selectOption('手办');
+  await figurinePage.locator('#categoryFilter').click();
+  await figurinePage.locator('#panelBody [data-choice="手办"]').click();
   assert.equal(await figurinePage.locator('#listCount').innerText(),'2 笔记录','old and new names share one category');
-  assert.equal(await figurinePage.locator('#categoryFilter option[value="玩具"]').count(),0);
+  assert.equal(await figurinePage.locator('#panelBody [data-choice="玩具"]').count(),0);
   assert.equal(await figurinePage.locator('#listBox .category-image').count(),2);
   await figurinePage.waitForFunction(()=>[...document.querySelectorAll('#listBox .category-image')].every(img=>img.complete&&img.naturalWidth===1073&&img.naturalHeight===1465));
   await figurinePage.locator('#fab').click();

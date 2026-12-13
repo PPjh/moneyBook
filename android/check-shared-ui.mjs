@@ -54,6 +54,10 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({headless:true, channel:process.env.MONEYBOOK_BROWSER_CHANNEL || 'msedge'});
 const results = [], errors = [];
+async function pickCategory(page,name){
+  await page.locator('#categoryFilter').click();
+  await page.locator('#panelBody [data-choice="'+name+'"]').click();
+}
 async function context(native, pin = null, options = {}) {
   const ctx = await browser.newContext({viewport:options.viewport || {width:390,height:844},deviceScaleFactor:options.deviceScaleFactor || 1,hasTouch:!!options.hasTouch,isMobile:!!options.hasTouch,colorScheme:'light',reducedMotion:'reduce'});
   await ctx.addInitScript(({native,rows,config,pin,version,noPointer}) => {
@@ -170,7 +174,12 @@ try {
     if(name==='statistics')for(const x of [web,native])await x.page.locator('[data-view="stats"]').click();
     if(name==='entry')for(const x of [web,native]){await x.page.locator('[data-view="list"]').click();await x.page.locator('#fab').click();}
     if(name==='dark')for(const x of [web,native]){await x.page.locator('#sheetCancel').click();await x.page.locator('[data-view="me"]').click();await x.page.locator('#themeSelect').selectOption('dark');await x.page.locator('[data-view="list"]').click();}
-    await Promise.all([web.page,native.page].map(page=>page.waitForTimeout(300)));
+    await Promise.all([web.page,native.page].map(page=>page.evaluate(async()=>{
+      await document.fonts.ready;
+      await Promise.all(Array.from(document.images,img=>img.decode()));
+      await Promise.all(document.getAnimations().filter(a=>a.effect.getTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>{})));
+    })));
+    if(name==='entry')await Promise.all([web.page,native.page].map(page=>page.waitForTimeout(600)));
     const a=await web.page.screenshot({path:join(output,'web-'+name+'.png')}),b=await p.screenshot({path:join(output,'android-'+name+'.png')});
     assert.equal(createHash('sha256').update(a).digest('hex'),createHash('sha256').update(b).digest('hex'),name+' screenshot must match Web pixel-for-pixel in the same browser');
     results.push(name+': shared Web/native-adapter screenshots are pixel-identical at 390 × 844');
@@ -235,7 +244,7 @@ try {
     await page.locator('#allMonths').check();
     assert.equal(await page.locator('#listCount').innerText(),'3 笔记录','amount searches can include older months');
     await page.locator('#listSeg button[data-filter="expense"]').click();
-    await page.locator('#categoryFilter').selectOption('维修');
+    await pickCategory(page,'维修');
     assert.equal(await page.locator('#listCount').innerText(),'2 笔记录','amount, month, type and category filters compose');
     await page.locator('#toggleSearch').click();
     if(isNative)await page.screenshot({path:join(output,version+'-amount-search.png')});
@@ -252,7 +261,7 @@ try {
     await page.locator('#amt').fill('12.5+3');await page.locator('#note').fill('维修测试 · 修水管');
     if(x===native)await page.screenshot({path:join(output,version+'-repair-category.png')});
     await page.locator('#sheetSave').click();
-    await page.locator('#categoryFilter').selectOption('维修');
+    await pickCategory(page,'维修');
     assert.equal(await page.locator('#listBox .rec').count(),1,'repair filter excludes existing entries');
     assert.match(await page.locator('#listBox .rec .ico').innerText(),/🔧/);
     assert.match(await page.locator('#listBox .rec .amt').innerText(),/15\.50/);
@@ -265,7 +274,7 @@ try {
     const backup=await page.evaluate(()=>window.__jz.buildBackup());
     assert.equal(backup.records.find(r=>r.cat==='维修').amount,2000,'repair category and amount retained by JSON backup');
     await page.locator('button[data-view="list"]').click();
-    await page.locator('#categoryFilter').selectOption('');
+    await pickCategory(page,'');
     await page.reload({waitUntil:'networkidle'});
     assert.equal(await page.locator('#listCount').innerText(),'4 笔记录','new repair and original rows survive reopen');
     assert.equal(await page.locator('#listBox .rec').filter({hasText:'维修测试'}).count(),1);
@@ -349,7 +358,7 @@ try {
     await page.locator('#note').fill(note);
     if(isNative)await page.screenshot({path:join(output,version+'-'+image+(theme==='dark'?'-dark':'')+'.png')});
     await page.locator('#sheetSave').click();
-    await page.locator('#categoryFilter').selectOption(category);
+    await pickCategory(page,category);
     assert.equal(await page.locator('#listBox .rec').count(),1,category+' filter excludes existing categories');
     if(png){
       await checkCategoryImage(page,page.locator('#listBox .rec .ico'),'ledger / '+theme,30);
@@ -425,8 +434,8 @@ try {
     await checkCategoryImage(page,page.locator('#cats .cat[data-cat="手办"]'),'legacy default picker',28);
     await page.locator('#sheetCancel').click();
     await page.locator('#listSeg button[data-filter="expense"]').click();
-    await page.locator('#categoryFilter').selectOption('手办');
-    assert.equal(await page.locator('#categoryFilter option[value="玩具"]').count(),0,'expense filters unify old toy with figure');
+    await pickCategory(page,'手办');
+    assert.equal(await page.locator('#panelBody [data-choice="玩具"]').count(),0,'expense filters unify old toy with figure');
     assert.equal(await page.locator('#listBox .rec').count(),2);
     assert.deepEqual(await page.locator('#listBox .rec .mid .c').allInnerTexts(),['手办','手办']);
     for(const id of ['old-toy','new-figure'])await checkCategoryImage(page,page.locator('#listBox .rec[data-id="'+id+'"] .ico'),'unified '+id+' ledger',30);
@@ -524,7 +533,16 @@ try {
       await openNewEntry(page);
       assert.equal(await page.locator('#cats .cat[data-cat="水电"],#cats .cat[data-cat="宠物"]').count(),0,'remembered retired category is not a new-entry option');
       await page.locator('#sheetCancel').click();
-      await page.locator('#categoryFilter').selectOption(retired);
+      await page.locator('#categoryFilter').click();
+      const choices=await page.locator('#panelBody [data-choice]').evaluateAll(nodes=>nodes.map(n=>n.dataset.choice));
+      assert.deepEqual(choices.slice().sort(),[...new Set(['',...nativeCategories('EXPENSE'),...nativeCategories('INCOME'),'水电','宠物'])].sort());
+      if(isNative)await page.screenshot({path:join(output,version+'-category-picker.png'),animations:'disabled'});
+      await page.locator('[data-choice="会员"]').click();
+      assert.equal(await page.locator('#listCount').innerText(),'0 笔记录');
+      await page.locator('#allMonths').check();
+      assert.equal(await page.locator('#categoryFilter').innerText(),'会员');
+      await page.locator('#allMonths').uncheck();
+      await pickCategory(page,retired);
       assert.equal(await page.locator('#listBox .rec').count(),1,'historical retired category remains filterable');
       const oldId=await page.locator('#listBox .rec').getAttribute('data-id');
       await page.locator('#listBox .rec').click();
@@ -588,8 +606,8 @@ try {
     assert.equal(await page.locator('.rec .mid .n').first().evaluate(el=>getComputedStyle(el).fontSize),'11.5px');
     assert.equal(await page.locator('.rec .amt').first().evaluate(el=>getComputedStyle(el).fontSize),'15px');
     await page.locator('#allMonths').check();await page.locator('#allMonths').uncheck();
-    await page.locator('#categoryFilter').selectOption('饮品');assert.equal(await page.locator('#listCount').innerText(),'1 笔记录');
-    await page.locator('#categoryFilter').selectOption('');
+    await pickCategory(page,'饮品');assert.equal(await page.locator('#listCount').innerText(),'1 笔记录');
+    await pickCategory(page,'');
     await page.locator('#editBudget').click();
     assert.equal(await page.locator('#budgetInput').isVisible(),true,'budget editor visible at '+width);
     assert.ok((await page.locator('#budgetForm').boundingBox()).width>(await page.locator('.budget-card').boundingBox()).width-40,'budget editor spans the entire card');

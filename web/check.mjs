@@ -789,8 +789,10 @@ if (app) {
     eq(record && record.amount, 18850, category+'支出按分保存');
     eq(recs(repair).length, 5, '新增'+category+'不影响原账目');
     ok(category === '手办' ? toyImage.test(e.get('listBox').innerHTML) : e.get('listBox').innerHTML.includes(icon), category+'明细使用对应图标');
-    ok(e.get('categoryFilter').innerHTML.includes('value="'+category+'"'), category+'出现在分类筛选');
-    e.get('categoryFilter').value = category; e.get('categoryFilter').onchange();
+    e.get('categoryFilter').onclick();
+    ok(e.get('panelBody').innerHTML.includes('data-choice="'+category+'"'), category+'出现在分类筛选');
+    e.get('panelClose').onclick();
+    e.get('categoryFilter').onclick(); fire(e.get('panelBody'),'click',{choice:category});
     eq((e.get('listBox').innerHTML.match(/class="rec"/g) || []).length, 1, category+'筛选只返回对应记录');
     fire(e.get('listBox'), 'click', {id:record.id});
     ok(e.get('cats').innerHTML.includes('cat on" data-cat="'+category+'"'), '编辑'+category+'时保持原分类');
@@ -858,7 +860,7 @@ if (app) {
     ok(!e.get('cats').innerHTML.includes('data-cat="玩具"'), '旧配置不会增加旧玩具分类按钮');
     e.get('sheetCancel').onclick();
     fire(e.get('listSeg'),'click',{filter:'expense'});
-    e.get('categoryFilter').value='手办'; e.get('categoryFilter').onchange();
+    e.get('categoryFilter').onclick(); fire(e.get('panelBody'),'click',{choice:'手办'});
     eq(e.get('listCount').textContent, '3 笔记录', '手办筛选同时找到改名前后的支出');
     fire(e.get('listBox'),'click',{id:'old-toy-with-id'});
     ok(e.get('cats').innerHTML.includes('cat on" data-cat="手办"'), '编辑旧玩具支出时选中手办');
@@ -877,7 +879,7 @@ if (app) {
     fire(e.get('typeSeg'),'click',{type:'income'});fire(e.get('typeSeg'),'click',{type:'expense'});
     ok(!e.get('cats').innerHTML.includes('data-cat="'+legacyCat+'"'),'切换收支不带回旧分类：'+legacyCat);
     e.get('sheetCancel').onclick();
-    e.get('categoryFilter').value=legacyCat;e.get('categoryFilter').onchange();
+    e.get('categoryFilter').onclick(); fire(e.get('panelBody'),'click',{choice:legacyCat});
     eq(e.get('listCount').textContent,'1 笔记录','旧分类仍能筛选：'+legacyCat);
     fire(e.get('listBox'),'click',{id:'old-category'});
     fire(e.get('typeSeg'),'click',{type:'expense'});
@@ -1041,7 +1043,7 @@ if (app) {
   fire(e.get('listSeg'), 'click', { filter:'income' });
   eq(e.get('listCount').textContent, '1 笔记录', '收入类型筛选');
   fire(e.get('listSeg'), 'click', { filter:'expense' });
-  e.get('categoryFilter').value = '餐饮'; e.get('categoryFilter').onchange();
+  e.get('categoryFilter').onclick(); fire(e.get('panelBody'),'click',{choice:'餐饮'});
   eq(e.get('listCount').textContent, '2 笔记录', '分类与跨月组合筛选');
   e.get('searchInput').value = '不存在'; fireInput(e.get('searchInput'));
   ok(/没有找到匹配/.test(e.get('listBox').innerHTML), '搜索空状态明确');
@@ -1136,7 +1138,7 @@ if (app) {
   eq(e.get('listCount').textContent,'3 笔记录','金额条件可跨月');
   fire(e.get('listSeg'),'click',{filter:'expense'});
   eq(e.get('listCount').textContent,'2 笔记录','金额条件可与支出标签组合');
-  e.get('categoryFilter').value='维修';e.get('categoryFilter').onchange();
+  e.get('categoryFilter').onclick(); fire(e.get('panelBody'),'click',{choice:'维修'});
   eq(e.get('listCount').textContent,'2 笔记录','金额条件可与分类组合');
   e.get('searchInput').value='>100.001';fireInput(e.get('searchInput'));
   ok(/格式有误/.test(e.get('filterInfo').textContent),'错误的小数条件显示说明');
