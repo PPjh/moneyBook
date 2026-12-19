@@ -1,3 +1,4 @@
+import { renderPage, readAsset } from '../web/compose.mjs';
 /* Real-browser parity and native-adapter contract checks. This does not emulate Android's OS APIs. */
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
@@ -10,7 +11,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 const output = join(root, 'app/build/ui-checks'); mkdirSync(output, { recursive: true });
-const source = readFileSync(join(root, '../web/index.html'), 'utf8');
+const source = renderPage();
 const categoryImageName = 'category-toy.png';
 const categoryImageBytes = readFileSync(join(root, '../web', categoryImageName));
 assert.equal(categoryImageBytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])),true,'custom category asset remains a PNG');
@@ -46,7 +47,7 @@ const server = createServer((request, response) => {
   if (path === '/native/native-adapter.js') { response.writeHead(200, {'content-type':'text/javascript'}).end(adapter); return; }
   const name = path.split('/').pop();
   if (['icon-192.png','icon-512.png','icon-maskable-512.png',categoryImageName,'manifest.json','sw.js'].includes(name)) {
-    response.writeHead(200, {'content-type':name.endsWith('.png')?'image/png':name.endsWith('.js')?'text/javascript':'application/json'}).end(readFileSync(join(root,'../web',name))); return;
+    response.writeHead(200, {'content-type':name.endsWith('.png')?'image/png':name.endsWith('.js')?'text/javascript':'application/json'}).end(readAsset(name)); return;
   }
   response.writeHead(404).end();
 });

@@ -1,0 +1,6 @@
+#v-me{max-width:680px;margin-inline:auto;padding-bottom:20px}
+#v-me .balance-card{padding:12px 14px}
+#v-me .settings-group{padding:0;overflow:hidden;margin-bottom:10px;border-radius:15px}
+.setrow select{max-width:45%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:14px;min-height:36px}
+.settings-label{font-size:12px;letter-spacing:1px;color:var(--muted);margin:14px 4px 6px}
+.verline{margin-top:14px}

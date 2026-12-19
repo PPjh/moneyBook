@@ -1,3 +1,4 @@
+import { webVersion, readAsset } from './compose.mjs';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
@@ -12,7 +13,7 @@ const errors = [], results = [];
 const baseURL = process.env.MONEYBOOK_TEST_URL || 'http://localhost:8080/';
 const dir = dirname(fileURLToPath(import.meta.url));
 const repoDir = dirname(dir);
-const appVersion = readFileSync(join(dir,'index.html'),'utf8').match(/var APP_VERSION = '([^']+)'/)[1];
+const appVersion = webVersion();
 const screenshotDir = process.env.MONEYBOOK_SCREENSHOT_DIR || join(dir,'screenshots');
 mkdirSync(screenshotDir, { recursive:true });
 const screenshot = name => join(screenshotDir,appVersion+'-'+name+'.png');
@@ -331,7 +332,7 @@ try{
   const server = createServer((req,res)=>{
     const name = new URL(req.url,'http://localhost').pathname.replace(/^\//,'') || 'index.html';
     if(!assets.has(name)){res.writeHead(404).end();return;}
-    const body = old && name==='index.html' ? oldIndex : old && name==='sw.js' ? oldSW : readFileSync(join(dir,name));
+    const body = old && name==='index.html' ? oldIndex : old && name==='sw.js' ? oldSW : readAsset(name);
     res.writeHead(200,{'content-type':name.endsWith('.html')?'text/html; charset=utf-8':name.endsWith('.js')?'text/javascript':name.endsWith('.json')?'application/json':'image/png','cache-control':'no-store'}).end(body);
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));

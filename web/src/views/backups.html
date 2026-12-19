@@ -1,0 +1,17 @@
+<!-- 备份 / 快照面板 -->
+<div class="sheet" id="panel" role="dialog" aria-modal="true" aria-labelledby="panelTitle" inert>
+  <div class="sheet-hd">
+    <button class="txtbtn" id="panelClose">关闭</button>
+    <strong id="panelTitle">—</strong>
+    <span style="width:44px"></span>
+  </div>
+  <div class="sheet-bd" id="panelBody"></div>
+  <div class="sheet-ft" id="panelFoot" hidden>
+    <div class="btn-row">
+      <button class="ghost" id="panelMerge">合并导入</button>
+      <button class="primary" id="panelReplace">覆盖恢复</button>
+    </div>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept=".json,application/json" hidden>

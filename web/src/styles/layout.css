@@ -1,0 +1,17 @@
+/* 1.5 · 安静清晰的账本，手机与桌面共用 */
+#app{position:relative;max-width:1120px;margin:auto;background:var(--bg)}
+.topbar{padding:calc(var(--safe-t) + 16px) 20px 14px;flex-wrap:wrap;border-bottom:0;background:var(--bg)}
+.brandmark{display:flex;align-items:center;gap:10px}
+.brandmark .mark{display:grid;place-items:center;width:38px;height:38px;border-radius:13px}
+.brandmark .mark img{width:100%;height:100%;display:block;object-fit:contain}
+.brandmark strong{display:block;font-size:19px;letter-spacing:1px}
+.brandmark small{display:block;font-size:10px;letter-spacing:2px;color:var(--muted)}
+.brandmark svg,.ti svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.month-controls{display:flex;gap:8px;align-items:center}
+.monthnav{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:2px}
+.monthpick{position:relative;display:grid;place-items:center}
+.monthpick input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.monthpick:focus-within{outline:2px solid var(--brand);border-radius:6px}
+.today-btn{border-radius:10px;padding:9px 12px}
+.view{padding:8px 18px 100px}
+.card,.daycard{box-shadow:none;border:1px solid var(--line);border-radius:18px}

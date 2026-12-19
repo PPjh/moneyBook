@@ -1,0 +1,33 @@
+/* ---------- 记账面板 ---------- */
+.sheet{position:fixed;inset:0;z-index:60;background:var(--bg);display:flex;flex-direction:column;
+  transform:translateY(100%);transition:transform .26s cubic-bezier(.32,.72,0,1);visibility:hidden}
+.sheet.show{transform:none;visibility:visible}
+.sheet-hd{display:flex;align-items:center;justify-content:space-between;padding:calc(var(--safe-t) + 10px) 14px 10px;
+  background:var(--card);border-bottom:1px solid var(--line)}
+.sheet-hd strong{font-size:16px;font-weight:650}
+.txtbtn{font-size:15px;color:var(--brand);padding:6px 4px;font-weight:550}
+.sheet-bd{flex:1;overflow-y:auto;padding:14px}
+.amount-row{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:var(--r);padding:10px 16px;
+  box-shadow:var(--shadow);margin-top:12px}
+.amount-row .cny{font-size:24px;font-weight:600;color:var(--muted)}
+.amount-row input{flex:1;font-size:34px;font-weight:700;letter-spacing:-.5px;font-variant-numeric:tabular-nums;min-width:0;padding:2px 0}
+.amount-row input::placeholder{color:var(--line);font-weight:600}
+.amount-row .calc{flex:0 0 auto;font-size:15px;font-weight:650;color:var(--brand);
+  font-variant-numeric:tabular-nums;white-space:nowrap}
+.field-label{font-size:13px;color:var(--muted);margin:14px 4px 6px;font-weight:550}
+.cats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px 8px}
+.cat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px 2px;min-height:48px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;overflow-wrap:anywhere}
+.cat .e{font-size:21px;line-height:1.15}
+.cat .category-image{display:block;width:28px;height:28px}
+.cat .n{font-size:11px;color:var(--muted);letter-spacing:.2px}
+.cat.on{border-color:var(--brand);background:var(--brand-soft)}
+.cat.on .n{color:var(--brand);font-weight:650}
+.row2{display:grid;grid-template-columns:minmax(148px,1fr) minmax(0,1.2fr);gap:8px;margin-top:12px}
+.field{background:var(--card);border-radius:13px;padding:8px 13px;box-shadow:var(--shadow);display:block}
+.field span{display:block;font-size:11.5px;color:var(--muted)}
+.field input{width:100%;font-size:15px;padding:2px 0;color:var(--fg);min-width:0}
+.sheet-ft{padding:10px 14px calc(12px + var(--safe-b));background:var(--card);border-top:1px solid var(--line)}
+.primary{width:100%;background:var(--brand);color:var(--brand-fg);border-radius:14px;padding:14px;font-size:16.5px;font-weight:650;
+  box-shadow:0 4px 14px rgba(194,87,18,.22)}
+.primary:active{opacity:.88}

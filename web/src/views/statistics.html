@@ -1,0 +1,42 @@
+    <!-- 统计 -->
+    <section class="view" id="v-stats">
+      <div class="stat-hero">
+        <div class="stat-head">
+          <strong id="statTitle">支出合计</strong>
+          <div id="statSeg" class="stat-switch" role="group" aria-label="统计类型">
+            <button data-type="expense" aria-pressed="true">支出</button>
+            <button data-type="income" aria-pressed="false">收入</button>
+          </div>
+        </div>
+        <div class="stat-amount">¥<span id="stTotal">0.00</span></div>
+        <div class="stat-change"><span id="compareLabel">较上月</span> <b id="stMoM">—</b> <span id="stDelta"></span></div>
+        <div class="statgrid">
+          <div><span id="avgTitle">日均</span><b id="stAvg"></b></div>
+          <div><span>笔均</span><b id="stPer"></b></div>
+          <div><span>记账笔数</span><b id="stCount"></b></div>
+        </div>
+      </div>
+      <div class="stat-panels">
+        <div class="card stat-trend">
+          <div class="stat-head"><strong>收支趋势</strong>
+            <div class="stat-switch" id="trendRange" role="group" aria-label="趋势范围">
+              <button data-range="6" aria-pressed="true">近6个月</button><button data-range="12" aria-pressed="false">近12月</button>
+            </div>
+          </div>
+          <div class="trend" id="trendBox" role="group" aria-label="选择月份查看收支"></div>
+          <div id="trendReadout" aria-live="polite"></div>
+        </div>
+        <div class="card stat-breakdown">
+          <div class="stat-head"><strong id="splitTitle">支出构成</strong><span id="stCatCnt"></span></div>
+          <div id="donutCard"></div>
+        </div>
+        <div class="card stat-rank" id="rankCard">
+          <div class="stat-head"><strong>分类排行</strong>
+            <div class="stat-switch" id="rankSort" role="group" aria-label="排行依据">
+              <button data-sort="amount" aria-pressed="true">金额</button><button data-sort="count" aria-pressed="false">笔数</button>
+            </div>
+          </div>
+          <div class="rank" id="rankBox"></div>
+        </div>
+      </div>
+    </section>

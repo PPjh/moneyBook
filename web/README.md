@@ -202,18 +202,18 @@ dist/
 
 ## 五、开发与自检
 
-项目主要文件：
+[项目结构与修改指南](../docs/PROJECT_STRUCTURE.md)
 
 ```text
 MoneyBook/web/
-├── index.html              应用界面与逻辑
+├── src/                    入口模板、views/ 页面、styles/ 样式、scripts/ 逻辑、sw.js 缓存模板
+├── version.txt             Web 应用、备份与离线缓存版本
+├── compose.mjs             预览、测试与打包共用的模板合成逻辑
 ├── manifest.json           PWA 安装清单
-├── sw.js                   离线缓存
 ├── icon-192.png
 ├── icon-512.png
 ├── icon-maskable-512.png
 ├── category-toy.png        手办分类角色图，随 dist 和 APK 打包并预缓存
-├── .nojekyll               GitHub Pages 静态发布标记
 ├── assets/icon-source.png  图标原图，不随 dist 部署
 ├── build.mjs               生成 dist 部署目录
 ├── serve.mjs               本地开发预览
@@ -232,8 +232,7 @@ node build.mjs      # 打包出 dist/（可直接上传的静态站点）
 node gen-icons.mjs  # 从 assets/icon-source.png 生成三个图标，无第三方依赖
 ```
 
-`check.mjs` 会把 `index.html` 里的**真实脚本**塞进一个小 DOM 桩里跑，
-所以它验证的是真正要发布的那份代码，而不是复制品。
+`check.mjs` 在模拟 DOM 中运行合成后页面里的真实脚本。
 
 可选的真实浏览器回归：本机已提供 Playwright 和 Microsoft Edge 时，先运行
 `node serve.mjs`，在另一个终端运行 `node browser-check.mjs`。
@@ -248,12 +247,12 @@ node gen-icons.mjs  # 从 assets/icon-source.png 生成三个图标，无第三�
 
 | 想改 | 改哪里 |
 | --- | --- |
-| 分类与 emoji | `index.html` 顶部的 `CATS` 对象（支出/收入各一组，`['名称','emoji']`） |
-| 图表配色 | `index.html` 里的 `PALETTE` 数组 |
-| 主题色 | `index.html` 的 `:root` 里 `--brand`，以及 `manifest.json` 的 `theme_color` |
+| 分类与 emoji | `src/scripts/config.js` 的 `CATS` 对象（支出/收入各一组，`['名称','emoji']`） |
+| 图表配色 | `src/scripts/config.js` 里的 `PALETTE` 数组 |
+| 主题色 | `src/styles/base.css` 的 `:root` 里 `--brand`，以及 `manifest.json` 的 `theme_color` |
 | 图标 | 替换 `assets/icon-source.png`（8-bit RGB / RGBA PNG），再运行 `node gen-icons.mjs` |
 
 ### 发布新版本
 
-每次发布同步更新 `index.html` 的 `APP_VERSION` 与 `sw.js` 的缓存版本，然后重新打包。
+更新 `version.txt` 后重新打包，页面、备份和离线缓存会使用同一版本。
 根据上面的 HTTPS 托管方式更新站点，并在手机上核对版本和离线打开情况。

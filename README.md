@@ -5,6 +5,8 @@
 
 ## 项目结构
 
+[按功能查找源码、运行预览与验证](docs/PROJECT_STRUCTURE.md)
+
 ```text
 MoneyBook/
 ├── .git/                      统一管理两端的 Git 历史与远程配置

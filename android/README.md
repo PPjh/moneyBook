@@ -1,7 +1,7 @@
 # 轻记账 · 安卓版
 
 当前版本 **1.2.14（测试版）**，支持 Android 8.0 及以上。
-界面直接复用 `web/index.html`，通过系统 WebView 离线显示；数据与系统能力使用 Java / SQLite。
+界面由 [共享源码](../docs/PROJECT_STRUCTURE.md) `web/src/` 合成，通过系统 WebView 离线显示；数据与系统能力使用 Java / SQLite。
 不是加载线上网站，也不把账目搬到浏览器存储；没有网络或全盘存储权限。
 与 [`web/`](../web/README.md) 共用仓库，分别维护版本，不自动同步账目。
 

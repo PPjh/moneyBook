@@ -1,0 +1,56 @@
+:root{
+  color-scheme:light;
+  --bg:#fff8f1; --card:#ffffff; --fg:#3c291d; --muted:#887366; --line:#f0e5da;
+  --brand:#c25712; --brand-fg:#ffffff; --brand-soft:#ffecd8;
+  --hero-start:#ffbd63; --hero-end:#ff963e; --hero-fg:#48260f;
+  --exp:#cd4731; --inc:#27815f; --shadow:0 1px 2px rgba(83,43,16,.05),0 8px 24px rgba(83,43,16,.05);
+  --r:16px; --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+/* The Android host already pads the WebView around system bars, cutouts and the keyboard. */
+:root[data-platform="android"]{--safe-t:0px;--safe-b:0px}
+:root[data-platform="android"] #lock{display:none!important}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ color-scheme:dark; --bg:#1c1510; --card:#2a2018; --fg:#fff0e4; --muted:#bcaa9b; --line:#443326;
+    --brand:#ffae64; --brand-fg:#321907; --brand-soft:#4c2d15; --hero-start:#f7b35b; --hero-end:#e48a3a; --hero-fg:#351a08; --exp:#ff8c73; --inc:#77d4a5;
+    --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px rgba(0,0,0,.35); }
+}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1c1510;--card:#2a2018;--fg:#fff0e4;--muted:#bcaa9b;--line:#443326;
+  --brand:#ffae64;--brand-fg:#321907;--brand-soft:#4c2d15;--hero-start:#f7b35b;--hero-end:#e48a3a;--hero-fg:#351a08;--exp:#ff8c73;--inc:#77d4a5;--shadow:0 4px 20px rgba(0,0,0,.18)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;height:100%}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+  background:var(--bg);color:var(--fg);font-size:16px;line-height:1.5;
+  overscroll-behavior-y:none;-webkit-font-smoothing:antialiased;
+}
+button,input,select{font:inherit;color:inherit}
+button,input,select{-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--brand);outline-offset:3px}
+button:disabled{opacity:.45;cursor:default}
+button{border:0;background:none;cursor:pointer;padding:0}
+input{background:none;border:0;outline:none}
+[hidden]{display:none !important}
+
+#app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  padding:calc(var(--safe-t) + 10px) 16px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:var(--card);border-bottom:1px solid var(--line);
+}
+.monthnav{display:flex;align-items:center;gap:2px}
+.monthnav button{
+  width:34px;height:34px;border-radius:10px;color:var(--muted);font-size:18px;line-height:1;
+  display:grid;place-items:center;
+}
+.monthnav button:active{background:var(--brand-soft)}
+.monthnav .mlabel{font-weight:650;font-size:16px;min-width:96px;text-align:center;letter-spacing:.2px}
+.today-btn{font-size:13px;color:var(--brand);padding:6px 10px;border-radius:999px;background:var(--brand-soft);font-weight:600}
+
+/* ---------- 视图 ---------- */
+.views{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.view{display:none;padding:14px 14px 22px}
+.view.active{display:block}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:16px}

@@ -1,0 +1,53 @@
+@media(max-width:639px){
+  .brandmark{gap:8px}.brandmark small{display:none}.brandmark .mark{width:32px;height:32px;border-radius:11px}.brandmark strong{font-size:17px}
+  .topbar{padding-top:calc(var(--safe-t) + 6px);padding-bottom:6px}
+  .view{padding-top:4px}.overview{gap:8px}
+  /* Keep the same compact structure across phone widths; never clip monetary values. */
+  .summary{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 10px;padding:12px 14px;border-radius:18px}
+  .summary .eyebrow{display:none}
+  .summary .lbl{font-size:12px;line-height:1.4;align-self:center}
+  .summary .big{min-width:0;text-align:right;font-size:clamp(26px,7.2vw,30px);font-weight:600;line-height:1.2;margin:0}
+  .summary .big small{font-size:16px}
+  .summary .split{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding-top:8px;border-top:1px solid rgba(72,38,15,.12);font-size:11px;line-height:1.35}
+  .summary .split>div{min-width:0}.summary .split b{font-size:clamp(12px,3.4vw,14px);font-weight:600;overflow-wrap:anywhere}
+  .summary .split>div:last-child{text-align:right}
+  .budget-card{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px;align-items:center;padding:10px 14px}
+  .budget-head{grid-column:1/-1;min-height:28px;margin-bottom:4px}.budget-head strong{font-size:13px}.budget-head button{font-size:11px;min-height:28px;padding-top:4px;padding-bottom:4px;white-space:nowrap}
+  .budget-value{min-width:0;font-size:clamp(17px,4.8vw,20px);font-weight:600;line-height:1.25;margin:0}
+  .budget-caption{text-align:right;overflow-wrap:anywhere}
+  .budget-track{grid-column:1/-1;height:4px;margin:6px 0 5px}.budget-caption,.budget-foot{font-size:11px;line-height:1.35}
+  .budget-foot,.budget-form{grid-column:1/-1}.budget-foot{gap:4px}
+  .list-tools{margin-top:14px;gap:8px}.searchbox{min-height:40px;padding:8px 10px}
+  .filters{display:grid;grid-template-columns:minmax(0,1fr) 88px auto;gap:6px}
+  .filter-seg{min-width:0;gap:2px}.filter-seg button{flex:1;min-width:0;min-height:40px;padding:7px 4px;font-size:12px}
+  .filters #categoryFilter{width:88px;max-width:100%;min-width:0;min-height:40px;padding:6px 4px;font-size:12px}
+  .check-label{min-height:40px;gap:4px;font-size:11px}.check-label input{margin:0;width:16px;height:16px;flex:0 0 16px}
+  .list-heading{margin-top:12px}
+  .empty{padding:32px 16px}.empty .e{font-size:32px}
+  .fab{height:48px;border-radius:16px;padding:0 16px;font-size:23px}.fab span{font-size:13px}
+
+  .h2{margin-top:18px}
+}
+@media(max-width:380px){
+  .topbar{padding-left:16px;padding-right:16px}.brandmark small{display:none}.brandmark .mark{width:32px;height:32px}
+  .brandmark strong{font-size:16px}.month-controls{gap:4px}.monthnav .mlabel{min-width:83px;font-size:13px}.monthnav button{width:25px}
+  .today-btn{font-size:12px;padding:8px}.view{padding-left:12px;padding-right:12px}
+}
+@media(min-width:640px){
+  .topbar{padding:24px 30px 18px}.view{padding:10px 30px 100px}.overview{grid-template-columns:1.2fr 1fr;gap:18px}
+  .summary{display:flex;flex-direction:column;justify-content:center;min-height:225px}.budget-card{padding:22px}
+  .list-tools{grid-template-columns:1fr;gap:12px}.sheet{inset:32px auto;left:50%;width:580px;max-width:calc(100vw - 48px);border-radius:24px;overflow:hidden;box-shadow:0 20px 80px rgba(0,0,0,.25);transform:translate(-50%,110%)}
+  .sheet.show{transform:translate(-50%,0)}
+  .fab{right:max(30px,calc((100vw - 1120px)/2 + 32px))}.sheet-hd{padding-top:14px}
+  #updateBar{max-width:540px;left:50%;right:auto;width:calc(100vw - 36px);transform:translateX(-50%)}
+}
+@media(min-width:960px){
+  .topbar{padding:28px 36px 22px}.brandmark strong{font-size:21px}.brandmark .mark{width:44px;height:44px}
+  .views{margin-left:104px}.view{padding:8px 32px 110px 16px}
+  .tabbar{position:absolute;left:16px;top:114px;bottom:24px;width:78px;border:0;background:transparent;flex-direction:column;justify-content:flex-start;padding:0;gap:12px}
+  .tabbar button{flex:0 0 auto;flex-direction:column;padding:14px 6px;border-radius:16px;gap:7px}
+  .tabbar button .ti svg{width:23px;height:23px}.list-tools{grid-template-columns:1fr;gap:12px}
+  .fab{bottom:30px}
+  .rec{padding:12px 16px}.rec .amt{font-size:16px}.overview{grid-template-columns:1.35fr 1fr}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

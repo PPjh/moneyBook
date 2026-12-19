@@ -1,5 +1,9 @@
 plugins { id 'com.android.application' }
 
+def sharedWeb = file('../../web')
+def webVersion = new File(sharedWeb, 'version.txt').getText('UTF-8').trim()
+if (!(webVersion ==~ /[0-9]+\.[0-9]+\.[0-9]+/)) throw new GradleException('Invalid web/version.txt')
+
 android {
     namespace 'io.github.ppjh.moneybook'
     compileSdk 35
@@ -9,7 +13,7 @@ android {
         targetSdk 35
         versionCode 20
         versionName '1.2.14'
-        buildConfigField 'String', 'WEB_BACKUP_VERSION', '"1.5.21"'
+        buildConfigField 'String', 'WEB_BACKUP_VERSION', '"' + webVersion + '"'
     }
     buildFeatures { buildConfig true }
     sourceSets.main.assets.srcDir layout.buildDirectory.dir('generated/sharedUiAssets')
@@ -30,8 +34,25 @@ android {
 
 // Use the actual Web UI, not a separately maintained copy. No Node installation is needed by Gradle.
 def sharedUiAssets = tasks.register('prepareSharedUi', Sync) {
-    from('../../web') {
-        include 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'category-toy.png'
+    def src = new File(sharedWeb, 'src')
+    inputs.dir(src)
+    inputs.property('webVersion', webVersion)
+    filteringCharset = 'UTF-8'
+    // Mirror web/compose.mjs without requiring Node in Android Studio. CI compares both outputs.
+    from(src) {
+        include 'index.html'
+        filter { String line ->
+            if (line ==~ /@@(views|scripts|styles)\/[a-z-]+\.(html|js|css)@@/) {
+                line = new File(src, line.substring(2, line.length() - 2)).getText('UTF-8')
+                    .replace('\r\n', '\n').replaceFirst(/\n\z/, '')
+            }
+            line = line.replace('@@VERSION@@', webVersion)
+            if (line.contains('@@')) throw new GradleException('Unresolved shared UI include')
+            return line
+        }
+    }
+    from(sharedWeb) {
+        include 'manifest.json', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'category-toy.png'
     }
     from('src/main/web') { include 'native-adapter.js' }
     into layout.buildDirectory.dir('generated/sharedUiAssets')

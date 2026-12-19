@@ -1,6 +1,7 @@
 /* 轻记账 · 局域网静态服务器（零依赖）
    用法： node serve.mjs [端口] [目录]
    然后在同一 WiFi 下的安卓手机上打开提示的地址即可。 */
+import { readAsset, webFiles } from './compose.mjs';
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { extname, join, normalize, resolve, sep } from 'node:path';
@@ -39,6 +40,15 @@ const server = createServer(async (req, res) => {
     let file = safePath(req.url || '/');
     if (!file) { res.writeHead(403).end('403'); return; }
 
+    // 默认预览只提供发布文件，每次刷新直接读取最新源码。
+    if (ROOT === HERE) {
+      const name = resolve(file) === ROOT ? 'index.html' : webFiles.find(f => join(ROOT, f) === file);
+      if (!name) { res.writeHead(404).end('404 Not Found'); return; }
+      const body = readAsset(name);
+      res.writeHead(200, {'content-type': MIME[extname(name)], 'cache-control':'no-store'});
+      res.end(req.method === 'HEAD' ? undefined : body);
+      return;
+    }
     let info = await stat(file).catch(() => null);
     if (info && info.isDirectory()) {
       file = join(file, 'index.html');

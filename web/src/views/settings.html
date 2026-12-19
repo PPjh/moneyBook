@@ -1,0 +1,88 @@
+    <!-- 我的 -->
+    <section class="view" id="v-me">
+      <div class="card balance-card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
+          <div style="font-size:12.5px;color:var(--muted)">总结余 · 全部收入 − 全部支出</div>
+          <div style="font-size:12.5px;color:var(--muted)"><span id="meCount">0</span> 笔</div>
+        </div>
+        <div class="balance" id="meBalance">¥0.00</div>
+        <div class="minirow">
+          <div class="mini"><div class="k">累计收入</div><div class="v" id="meIncome">0.00</div></div>
+          <div class="mini"><div class="k">累计支出</div><div class="v" id="meTotal">0.00</div></div>
+          <div class="mini"><div class="k">记账天数</div><div class="v" id="meDays">0</div></div>
+        </div>
+      </div>
+
+      <div class="settings-label">偏好与安全</div>
+      <div class="card settings-group">
+        <div class="setrow"><div class="t">外观主题<small>选一个看着舒服的账本</small></div><select id="themeSelect" aria-label="外观主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
+        <div class="setrow">
+          <div class="t"><span id="lockSettingLabel">密码锁</span><small id="lockSettingHint">打开 App 需输入 PIN 码</small></div>
+          <button class="switch" id="pinSwitch" role="switch" aria-label="密码锁" aria-checked="false"></button>
+        </div>
+        <button class="setrow" id="changePinRow" hidden>
+          <div class="t">修改 PIN 码</div><div class="v">›</div>
+        </button>
+        <div class="setrow" id="lockDelayRow">
+          <div class="t">自动锁定<small>切到后台多久后重新加锁</small></div>
+          <select id="lockDelay">
+            <option value="0">立即</option>
+            <option value="60000">1 分钟</option>
+            <option value="300000">5 分钟</option>
+            <option value="1800000">30 分钟</option>
+            <option value="-1">从不</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card settings-group">
+        <button class="setrow" id="backupFolderRow">
+          <div class="t">备份位置<small id="backupFolderInfo">正在读取备份位置…</small></div>
+          <div class="v" id="backupFolderAction">选择文件夹 ›</div>
+        </button>
+        <button class="setrow" id="resetBackupFolderRow" hidden>
+          <div class="t">停用固定文件夹<small>后续恢复普通下载，已保存的文件会保留</small></div><div class="v">›</div>
+        </button>
+        <div class="setrow">
+          <div class="t">自动快照<small id="snapInfo">每天首次打开自动存一份到本机</small></div>
+          <button class="switch" id="snapSwitch" role="switch" aria-label="自动快照" aria-checked="true"></button>
+        </div>
+        <div class="setrow">
+          <div class="t">自动备份<small id="autoBackupHint">按周期保存到已选择的备份位置</small></div>
+          <select id="autoExport" aria-label="自动导出备份周期">
+            <option value="off">关闭</option>
+            <option value="daily">每天</option>
+            <option value="weekly">每周</option>
+            <option value="monthly">每月</option>
+          </select>
+        </div>
+        <button class="setrow" id="backupNowRow">
+          <div class="t">立即备份<small id="lastExportInfo">还没有导出过</small></div>
+          <div class="v">›</div>
+        </button>
+        <button class="setrow" id="downloadBackupRow" hidden>
+          <div class="t">另外下载一份<small>临时导出 JSON，不改变固定备份位置</small></div><div class="v">›</div>
+        </button>
+        <button class="setrow" id="restoreFileRow">
+          <div class="t">从文件恢复<small>选择之前导出的 JSON 备份</small></div>
+          <div class="v">›</div>
+        </button>
+        <button class="setrow" id="snapListRow">
+          <div class="t">本机快照<small id="snapCountInfo">—</small></div>
+          <div class="v">›</div>
+        </button>
+        <button class="setrow" id="csvRow">
+          <div class="t">导出 CSV<small>用 Excel / WPS 打开</small></div>
+          <div class="v">›</div>
+        </button>
+      </div>
+
+      <div class="card settings-group">
+        <button class="setrow" id="clearRow">
+          <div class="t danger">清空全部数据<small style="color:var(--muted)">清空前会自动存一份快照</small></div>
+          <div class="v">›</div>
+        </button>
+      </div>
+
+      <div class="verline">轻记账 <span id="appVer">@@VERSION@@</span> · 单文件 · 完全离线</div>
+    </section>

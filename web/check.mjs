@@ -6,10 +6,11 @@
 import { readFileSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { renderPage, readAsset, webFiles } from './compose.mjs';
 import { runInNewContext } from 'node:vm';
 
 const DIR = dirname(fileURLToPath(import.meta.url));
-const html = readFileSync(join(DIR, 'index.html'), 'utf8');
+const html = renderPage();
 const m = html.match(/<script>([\s\S]*?)<\/script>/);
 if (!m) { console.error('✗ 没找到 <script> 块'); process.exit(1); }
 const script = m[1];
@@ -346,7 +347,7 @@ if (app) {
     eq(png.readUInt32BE(20), dimensions[1], '图标实际高度与清单一致：' + i.src);
   }
   eq(manifest.theme_color, (markup.match(/<meta name="theme-color" content="([^"]+)"/) || [])[1], '安装应用与网页的主题色一致');
-  ok(readFileSync(join(DIR, 'sw.js'), 'utf8').includes("addEventListener('fetch'"), 'service worker 有 fetch 处理器（可离线）');
+  ok(renderPage('sw.js').includes("addEventListener('fetch'"), 'service worker 有 fetch 处理器（可离线）');
 }
 
 /* =========== 5. CSS：括号平衡、变量闭合、暗色模式覆盖 =========== */
@@ -627,9 +628,9 @@ if (app) {
 
 /* =========== 10. 部署一致性（托管平台上最容易踩的坑） =========== */
 {
-  const swSrc = readFileSync(join(DIR, 'sw.js'), 'utf8');
+  const swSrc = renderPage('sw.js');
   const assets = [...swSrc.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
-  const missAssets = [...new Set(assets)].filter((a) => !existsSync(join(DIR, a)));
+  const missAssets = [...new Set(assets)].filter((a) => !webFiles.includes(a));
   ok(missAssets.length === 0, 'sw.js 预缓存清单里的文件都真实存在', missAssets.join(', '));
 
   // 导航必须绕开 HTTP 缓存的 max-age，否则换完文件手机可能十几分钟还拿到旧版
@@ -653,7 +654,7 @@ if (app) {
   if (manFile && existsSync(join(DIR, manFile))) {
     const man = JSON.parse(readFileSync(join(DIR, manFile), 'utf8'));
     const startFile = String(man.start_url || '').replace(/^\.\//, '');
-    ok(startFile && existsSync(join(DIR, startFile)), 'manifest 的 start_url 指向存在的文件：' + startFile);
+    ok(startFile && webFiles.includes(startFile), 'manifest 的 start_url 指向存在的文件：' + startFile);
     for (const i of man.icons) ok(existsSync(join(DIR, i.src)), 'manifest 图标存在：' + i.src);
     ok(man.display === 'standalone', 'manifest 要求独立窗口（无地址栏）');
   }
@@ -661,7 +662,7 @@ if (app) {
   const deployFiles = ['index.html', 'manifest.json', 'sw.js', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'category-toy.png'];
 
   // Web 源码位于 web/；部署 web/dist/ 的内容，公开 URL 不增加 /web/。
-  for (const f of deployFiles) ok(existsSync(join(DIR, f)), 'Web 项目包含部署文件：' + f);
+  for (const f of deployFiles) ok(readAsset(f).length > 0, 'Web 项目包含部署文件：' + f);
   const toyPng = existsSync(join(DIR, 'category-toy.png')) ? readFileSync(join(DIR, 'category-toy.png')) : Buffer.alloc(0);
   ok(toyPng.length >= 33 && toyPng.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) &&
      toyPng.readUInt32BE(8) === 13 && toyPng.toString('ascii', 12, 16) === 'IHDR' && toyPng.readUInt32BE(16) > 0 && toyPng.readUInt32BE(20) > 0,
@@ -673,7 +674,7 @@ if (app) {
     for (const f of deployFiles) {
       const dp = join(DIR, 'dist', f);
       if (!existsSync(dp)) { ok(false, 'dist 缺少文件：' + f); continue; }
-      ok(readFileSync(join(DIR, f)).equals(readFileSync(dp)), 'dist 与源文件一致：' + f + '（改了源码要重跑 build.mjs）');
+      ok(readAsset(f).equals(readFileSync(dp)), 'dist 与源文件一致：' + f + '（改了源码要重跑 build.mjs）');
     }
     ok(existsSync(join(DIR, 'dist', '.nojekyll')), 'dist 带 .nojekyll（跳过 GitHub Pages 的 Jekyll）');
   } else {
@@ -683,7 +684,7 @@ if (app) {
 
   // 没有会被 Jekyll 误解析的模板语法，也没有会被 Pages 忽略的下划线文件
   for (const f of deployFiles.filter((x) => /\.(html|js|json)$/.test(x))) {
-    const t = readFileSync(join(DIR, f), 'utf8');
+    const t = readAsset(f).toString('utf8');
     ok(!/\{\{|\{%/.test(t), f + ' 不含 Liquid 模板语法（GitHub Pages 不会误伤）');
   }
 }
@@ -1286,7 +1287,7 @@ if (app) {
 
 /* =========== 19. 真实 Service Worker 逻辑：完整安装、缓存隔离与回退 =========== */
 {
-  const src = readFileSync(join(DIR,'sw.js'),'utf8'), handlers = {}, deleted = [], waited = [];
+  const src = renderPage('sw.js'), handlers = {}, deleted = [], waited = [];
   const scope = 'https://example.com/moneybook/', prefix = 'jz-' + scope;
   let failInstall = false, activated = false, cached = true, requestedCache = '', requestedResource = '', networkFetches = 0;
   const allowedAssets = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './category-toy.png'];

@@ -1,6 +1,6 @@
 # Web 与安卓 JSON 备份格式
 
-本说明来自现有 `web/index.html` 的 `buildBackup()`、`normalizeRows()` 与 `parseBackupText()`，
+本说明来自现有 `web/src/scripts/backup-data.js` 的 `buildBackup()`、`normalizeRows()` 与 `parseBackupText()`，
 以及安卓 `Ledger.java`，描述 Web 1.5.14 与安卓 1.2.7 的兼容规则；手办、生鲜仍使用分类字符串，角色图片不嵌入备份，历史水电／宠物分类保留。
 
 旧支出分类“玩具”在读取、导入及保存边界兼容为“手办”，不修改记录 ID、金额、日期、时间戳或备注。无 ID 旧备份先按原分类计算 legacyId 再规范化名称，避免与既有导入产生不同 ID。旧备份／快照文件不覆写，启动读取不直接批量改数据库；正常保存和恢复写入新名称。

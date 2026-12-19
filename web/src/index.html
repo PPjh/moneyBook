@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#c25712" />
+<meta name="description" content="轻记账 · 一个文件、完全离线、可安装到安卓桌面的极简记账本" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="轻记账" />
+<title>轻记账</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" href="icon-192.png" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<style>
+@@styles/base.css@@
+
+@@styles/ledger.css@@
+
+@@styles/statistics.css@@
+
+
+
+@@styles/backups.css@@
+
+@@styles/settings.css@@
+
+@@styles/navigation.css@@
+
+@@styles/entry.css@@
+
+@@styles/overlays.css@@
+@@styles/layout.css@@
+@@styles/overview.css@@
+@@styles/search-list.css@@
+
+@@styles/controls.css@@
+@@styles/picker.css@@
+@@styles/dialogs.css@@
+@@styles/settings-layout.css@@
+@@styles/responsive.css@@
+</style>
+</head>
+<body data-view="list">
+
+<div id="app">
+  <header class="topbar">
+    <div class="brandmark"><span class="mark"><img src="icon-192.png" width="44" height="44" alt=""></span><div><strong>轻记账</strong><small>A LITTLE EVERY DAY</small></div></div>
+    <div class="month-controls">
+    <div class="monthnav">
+      <button id="prevM" aria-label="上个月">‹</button>
+      <label class="monthpick"><span class="mlabel" id="mlabel">—</span><input type="month" id="monthPicker" aria-label="选择月份" min="1900-01" max="9999-12"></label>
+      <button id="nextM" aria-label="下个月">›</button>
+    </div>
+    <button class="today-btn" id="todayBtn">本月</button>
+    </div>
+  </header>
+  <div class="notice" id="storageWarning" role="alert" hidden>浏览器存储不可用，当前记录只在本次打开期间保留。请及时导出备份。</div>
+  <div class="notice" id="conflictWarning" role="alert" hidden>账本已在另一个窗口更新。请重新加载后继续记账。<button id="reloadData">重新加载</button></div>
+  <div class="notice" id="recoveryWarning" role="alert" hidden>检测到本机账本格式异常，请先导出原始数据，再从备份恢复。<button id="exportRaw">导出原始数据</button></div>
+  <div class="notice" id="backupLocationWarning" role="status" hidden><span id="backupLocationWarningText"></span><button id="openBackupSettings">设置备份</button></div>
+
+  <div class="views" id="views">
+@@views/ledger.html@@
+
+@@views/statistics.html@@
+
+@@views/settings.html@@
+  </div>
+
+  <nav class="tabbar" id="tabbar">
+    <button data-view="list" class="on" aria-current="page"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8 M8 12h8 M8 16h5"/></svg></span>明细</button>
+    <button data-view="stats"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16 M7 16v-5 M12 16V4 M17 16V8"/></svg></span>统计</button>
+    <button data-view="me"><span class="ti"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg></span>我的</button>
+  </nav>
+</div>
+
+<button class="fab" id="fab" aria-label="记一笔">＋ <span>记一笔</span></button>
+<div id="modalBackdrop" hidden></div>
+
+@@views/entry.html@@
+
+@@views/backups.html@@
+
+@@views/lock.html@@
+
+<div id="toast" role="status" aria-live="polite"><span id="toastText"></span><button id="toastUndo" hidden>撤销</button></div>
+
+<div id="updateBar" hidden>
+  <span>发现新版本</span>
+  <button id="updateNow">立即更新</button>
+  <button id="updateLater" class="x" aria-label="稍后">✕</button>
+</div>
+
+<script>
+(function(){
+'use strict';
+@@scripts/storage.js@@
+
+@@scripts/config.js@@
+
+@@scripts/amounts.js@@
+@@scripts/dates.js@@
+@@scripts/categories.js@@
+@@scripts/identifiers.js@@
+@@scripts/state.js@@
+
+@@scripts/budget.js@@
+
+@@scripts/search.js@@
+
+@@scripts/ledger.js@@
+
+@@scripts/statistics.js@@
+
+@@scripts/backup-data.js@@
+
+@@scripts/backup-panel.js@@
+
+@@scripts/backup-folder.js@@
+
+@@scripts/settings.js@@
+
+@@scripts/entry.js@@
+
+@@scripts/lock.js@@
+
+@@scripts/navigation.js@@
+@@scripts/ledger-events.js@@
+
+@@scripts/entry-events.js@@
+@@scripts/statistics-events.js@@
+
+@@scripts/settings-events.js@@
+
+@@scripts/backup-events.js@@
+@@scripts/keyboard.js@@
+
+@@scripts/startup.js@@
+
+@@scripts/selftest.js@@
+})();
+</script>
+</body>
+</html>

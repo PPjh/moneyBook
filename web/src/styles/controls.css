@@ -1,0 +1,22 @@
+.h2{margin-top:24px}
+.tabbar{padding:9px 12px calc(9px + var(--safe-b));gap:8px}
+.tabbar button{padding:7px;gap:4px;flex-direction:row;justify-content:center;font-size:12px}
+.tabbar button.on{background:var(--brand-soft)}
+.ti{display:grid;place-items:center}
+.ti svg{width:21px;height:21px}
+.fab{border-radius:19px;width:auto;min-width:56px;gap:7px;padding:0 18px;display:flex;font-size:25px;bottom:calc(84px + var(--safe-b))}
+.fab span{font-size:14px;font-weight:600}
+.sheet-ft .entry-actions{display:flex;gap:10px}
+.sheet-ft .entry-actions .ghost{width:auto;flex:0 0 120px;font-size:14px;padding:12px}
+.sheet-ft .entry-actions .primary{flex:1;min-width:0}
+.sheet-bd{padding:20px 18px}
+.sheet-hd{padding:calc(var(--safe-t) + 14px) 20px 14px}
+.sheet-hd .txtbtn{min-height:34px;min-width:44px}
+.field{border:1px solid var(--line);box-shadow:none;padding:12px}
+.amount-row{box-shadow:none;border:1px solid var(--line);padding:16px}
+
+.row2 .field{min-width:0;padding:8px 10px}
+.row2 input{display:block;height:26px;font-size:14px;text-align:left}
+.row2 input::-webkit-date-and-time-value{text-align:left}
+#note:not(:focus){text-overflow:ellipsis}
+.sheet-ft{padding:12px 18px calc(16px + var(--safe-b))}

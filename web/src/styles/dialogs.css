@@ -1,0 +1,4 @@
+#modalBackdrop{position:fixed;inset:0;background:rgba(42,24,12,.42);backdrop-filter:blur(3px);z-index:55}
+#toast{border-radius:14px;display:flex;align-items:center;justify-content:center;gap:12px;max-width:calc(100vw - 32px);width:max-content}
+#toast.has-action{pointer-events:auto}
+#toastUndo{font-size:14px;color:#ffc38c;font-weight:650;white-space:nowrap}

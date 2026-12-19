@@ -4,7 +4,10 @@ on:
   push:
     paths:
       - 'android/**'
-      - 'web/index.html'
+      - 'web/src/**'
+      - 'web/version.txt'
+      - 'web/compose.mjs'
+      - 'web/build.mjs'
       - 'web/icon-*.png'
       - 'web/category-*.png'
       - 'web/manifest.json'
@@ -12,7 +15,10 @@ on:
   pull_request:
     paths:
       - 'android/**'
-      - 'web/index.html'
+      - 'web/src/**'
+      - 'web/version.txt'
+      - 'web/compose.mjs'
+      - 'web/build.mjs'
       - 'web/icon-*.png'
       - 'web/category-*.png'
       - 'web/manifest.json'
@@ -49,6 +55,10 @@ jobs:
         run: test "$(sha256sum gradle/wrapper/gradle-wrapper.jar | cut -d ' ' -f1)" = '2db75c40782f5e8ba1fc278a5574bab070adccb2d21ca5a6e5ed840888448046'
       - name: Test, lint and assemble native APK
         run: bash gradlew --no-daemon --stacktrace testDebugUnitTest lintDebug assembleDebug
+      - name: Compare packaged UI with the Web build
+        run: |
+          node ../web/build.mjs
+          unzip -p app/build/outputs/apk/debug/app-debug.apk assets/index.html | cmp - ../web/dist/index.html
       - name: Upload installable test APK
         uses: actions/upload-artifact@v7
         with:
