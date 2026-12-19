@@ -139,7 +139,7 @@ input{background:none;border:0;outline:none}
 .tbars i{width:23%;max-width:16px;border-radius:4px 4px 0 0}
 .tlab{font-size:11px;line-height:24px;white-space:nowrap}
 .trend-caption{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:var(--muted);margin-bottom:6px}
-.trend-caption button{color:var(--brand);font-weight:600;padding:5px 0}
+
 .trend-values{color:var(--muted)}
 .trend-values b{color:var(--fg);font-size:14px}
 .trend-values i,.legend .dot{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px}
@@ -808,7 +808,7 @@ var PALETTE = ['#ed8a2d','#f4bb46','#d56545','#996fca','#6f9b69','#d88aaa','#72a
 var WEEK = ['日','一','二','三','四','五','六'];
 var TYPE_NAME = { expense:'支出', income:'收入' };
 /* 发布时同步此版本与 sw.js 缓存版本；界面和备份从此读取。 */
-var APP_VERSION = '1.5.17';
+var APP_VERSION = '1.5.18';
 var MAX_CENTS = 99999999999;
 
 function $(id){ return document.getElementById(id); }
@@ -990,7 +990,7 @@ if(!cfg.budgets || typeof cfg.budgets !== 'object' || Array.isArray(cfg.budgets)
 if(cfg.pin && (typeof cfg.pin.salt !== 'string' || typeof cfg.pin.hash !== 'string' || !/^[4-6]$/.test(String(cfg.pin.len)))) cfg.pin = null;
 if([0,60000,300000,1800000,-1].indexOf(cfg.lockDelay) < 0) cfg.lockDelay = 60000;
 
-var state = { month: curMonth(), statType:'expense', trendRange:6, rankSort:'amount', editing:null, entryType:'expense', entryCat:null, locked:false,
+var state = { month: curMonth(), statType:'expense', trendRange:6, trendEnd:null, rankSort:'amount', editing:null, entryType:'expense', entryCat:null, locked:false,
               query:'', listType:'all', category:'', allMonths:false, limit:100 };
 
 function persistCfg(){ return saveJSON(KEY_CFG, cfg); }
@@ -1275,9 +1275,16 @@ function renderStats(){
 }
 
 function renderTrend(totals){
+  // 点柱子时保留原来的时间轴，缩短范围后仍需让选中月份可见。
+  var end = state.trendEnd || state.month;
+  if(state.month > end || state.month < shiftMonth(end,1-state.trendRange)){
+    state.trendEnd = null;
+    end = state.month;
+  }
   var months = [], max = 1;
   for(var k=state.trendRange-1;k>=0;k--){
-    var ym = shiftMonth(state.month,-k);
+    var ym = shiftMonth(end,-k);
+    if(!validMonth(ym)) continue;
     var d = totals[ym] || {expense:0,income:0};
     max = Math.max(max,d.expense,d.income);
     months.push({ym:ym,e:d.expense,i:d.income});
@@ -1288,23 +1295,15 @@ function renderTrend(totals){
   }
   $('trendBox').innerHTML = months.map(function(d){
     var name = monthLabel(d.ym) + ' 支出 ' + yuan(d.e) + ' 收入 ' + yuan(d.i);
-    return '<button class="tcol" data-month="' + d.ym + '" aria-label="' + name + '" aria-pressed="false">' +
+    return '<button class="tcol" data-month="' + d.ym + '" aria-label="' + name + '" aria-pressed="' + (d.ym === state.month) + '">' +
       '<span class="tbars">' + bar(d.e,'exp') + bar(d.i,'inc') + '</span><span class="tlab">' +
       (+d.ym.slice(5)) + (state.trendRange === 6 ? '月' : '') + '</span></button>';
   }).join('');
-  function preview(d){
-    document.querySelectorAll('#trendBox button').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.month === d.ym)); });
-    $('trendReadout').innerHTML = '<div class="trend-caption"><span>' + monthLabel(d.ym) + '</span>' +
-      (d.ym === state.month ? '<span>点选月份查看收支</span>' : '<button data-open-month="' + d.ym + '">查看该月统计 ›</button>') +
-      '</div><div class="trend-values"><div><i style="background:var(--exp)"></i>支出<b>' + yuan(d.e) +
-      '</b></div><div><i style="background:var(--inc)"></i>收入<b>' + yuan(d.i) +
-      '</b></div><div>结余<b>' + yuan(d.i-d.e) + '</b></div></div>';
-  }
-  preview(months[months.length-1]);
-  $('trendBox').onclick = function(e){
-    var b = e.target.closest('[data-month]');
-    if(b) preview(months.find(function(d){ return d.ym === b.dataset.month; }));
-  };
+  var selected = totals[state.month] || {expense:0,income:0};
+  $('trendReadout').innerHTML = '<div class="trend-caption"><span>' + monthLabel(state.month) + '</span>' +
+    '<span>点选月份切换统计</span></div><div class="trend-values"><div><i style="background:var(--exp)"></i>支出<b>' +
+    yuan(selected.expense) + '</b></div><div><i style="background:var(--inc)"></i>收入<b>' + yuan(selected.income) +
+    '</b></div><div>结余<b>' + yuan(selected.income-selected.expense) + '</b></div></div>';
 }
 
 /* ===================== 备份与恢复 ===================== */
@@ -2031,21 +2030,16 @@ function switchView(v){
   if(v === 'me') renderMe();
   try{ if(history.replaceState) history.replaceState(null, '', '#' + v); }catch(e){}
 }
-function goMonth(delta){
-  var month = shiftMonth(state.month, delta); if(!validMonth(month)) return;
+function selectMonth(month, fromTrend){
+  if(!validMonth(month)) return;
+  state.trendEnd = fromTrend ? state.trendEnd || state.month : null;
   state.month = month; state.limit = 100; $('budgetForm').hidden = true;
   renderList(); renderStats();
 }
-
-$('prevM').onclick = function(){ goMonth(-1); };
-$('nextM').onclick = function(){ goMonth(1); };
-$('todayBtn').onclick = function(){
-  state.month = curMonth(); state.limit = 100; $('budgetForm').hidden = true; renderList(); renderStats(); toast('已回到本月');
-};
-$('monthPicker').onchange = function(){
-  if(!validMonth(this.value)) return;
-  state.month = this.value; state.limit = 100; $('budgetForm').hidden = true; renderList(); renderStats();
-};
+$('prevM').onclick = function(){ selectMonth(shiftMonth(state.month,-1)); };
+$('nextM').onclick = function(){ selectMonth(shiftMonth(state.month,1)); };
+$('todayBtn').onclick = function(){ selectMonth(curMonth()); toast('已回到本月'); };
+$('monthPicker').onchange = function(){ selectMonth(this.value); };
 function setSearchOpen(open, restoreFocus){
   if(open && state.locked) return;
   $('searchPopover').hidden = !open;
@@ -2154,10 +2148,12 @@ $('trendRange').onclick = function(e){
   state.trendRange = +b.dataset.range;
   markStatSwitch('trendRange',b); renderStats();
 };
-$('trendReadout').onclick = function(e){
-  var b = e.target.closest('[data-open-month]'); if(!b || !validMonth(b.dataset.openMonth)) return;
-  $('monthPicker').value = b.dataset.openMonth;
-  $('monthPicker').onchange(); $('views').scrollTop = 0;
+$('trendBox').onclick = function(e){
+  var b = e.target.closest('[data-month]');
+  if(!b || b.dataset.month === state.month) return;
+  var restoreFocus = document.activeElement === b;
+  selectMonth(b.dataset.month, true);
+  if(restoreFocus) $('trendBox').querySelector('[aria-pressed="true"]').focus({preventScroll:true});
 };
 $('rankSort').onclick = function(e){
   var b = e.target.closest('[data-sort]'); if(!b) return;

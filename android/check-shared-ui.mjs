@@ -180,11 +180,32 @@ try {
     if(nativeStats)await page.screenshot({path:join(output,version+'-stats.png')});
     await page.locator('[data-range="12"]').click();
     assert.equal(await page.locator('.tcol').count(),12);
-    await page.locator('.tcol').nth(9).click();
+    const timeline=()=>page.locator('.tcol').evaluateAll(cols=>cols.map(c=>c.dataset.month));
+    const initial=await timeline();
+    await page.locator('.tcol').nth(9).locator('i').first().click();
     assert.match(await page.locator('#trendReadout').innerText(),/-700\.00/);
-    assert.equal(await page.locator('#stTotal').innerText(),'4,000.00');
-    await page.locator('[data-open-month]').click();
     assert.equal(await page.locator('#stTotal').innerText(),'5,200.00');
+    assert.equal(await page.locator('#monthPicker').inputValue(),ymAt(2));
+    assert.equal(await page.locator('#stTop').innerText(),'餐饮');
+    assert.equal(await page.locator('#rankBox .ri').count(),1);
+    assert.match(await page.locator('#rankBox').innerText(),/5,200\.00/);
+    assert.deepEqual(await timeline(),initial);
+    assert.equal(await page.locator('.tcol[aria-pressed=true]').getAttribute('data-month'),ymAt(2));
+    if(nativeStats)await page.screenshot({path:join(output,version+'-selected-month.png')});
+    await page.locator('#statSeg [data-type="income"]').click();
+    assert.equal(await page.locator('#stTop').innerText(),'工资');
+    await page.locator('.tcol').nth(10).click();
+    assert.match(await page.locator('#rankBox').innerText(),/6,200\.00/);
+    await page.locator('#rankBox .ri').click();
+    assert.equal(await page.locator('#listBox .rec').count(),1);
+    assert.match(await page.locator('#listBox .rec').innerText(),/6,200\.00/);
+    await page.locator('button[data-view="stats"]').click();
+    await page.locator('.tcol').first().click();
+    assert.equal(await page.locator('#rankCard').isVisible(),false);
+    assert.equal(await page.locator('#donutCard .legend').count(),0);
+    await page.locator('[data-range="6"]').click();
+    assert.equal(await page.locator('.tcol[aria-pressed=true]').getAttribute('data-month'),initial[0]);
+    await page.locator('#statSeg [data-type="expense"]').click();
     await page.locator('#todayBtn').click();
     await page.locator('[data-sort="count"]').click();
     assert.match(await page.locator('#rankBox .ri').first().innerText(),/餐饮/);
@@ -210,7 +231,7 @@ try {
     assert.equal(await page.locator('#stPer').innerText(),'—');
     await ctx.close();
   }
-  results.push('Statistics: monthly comparison, six/twelve months, negative balances, preview and jump, count shares, type-specific details, empty months');
+  results.push('Statistics: monthly comparison, six/twelve months, negative balances, one-tap synchronized months, stable timeline, count shares, type-specific details, empty months');
   const web = await context(false), native = await context(true), p = native.page;
   for (const [type, field] of [['expense','EXPENSE'],['income','INCOME']]) {
     const icons = nativeCategories(field+'_EMOJI');
