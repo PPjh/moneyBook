@@ -207,16 +207,16 @@ input{background:none;border:0;outline:none}
 
 /* 我的 */
 .verline{text-align:center;font-size:11.5px;color:var(--muted);padding:0 0 6px;letter-spacing:.3px}
-.balance{font-size:31px;font-weight:700;letter-spacing:-.6px;margin:5px 0 14px;line-height:1.15;font-variant-numeric:tabular-nums}
-.minirow{display:flex;border-top:1px solid var(--line);padding-top:12px}
+.balance{font-size:31px;font-weight:700;letter-spacing:-.6px;margin:4px 0 9px;line-height:1.15;font-variant-numeric:tabular-nums}
+.minirow{display:flex;border-top:1px solid var(--line);padding-top:8px}
 .mini{flex:1;text-align:center;min-width:0}
 .mini .k{font-size:12.5px;color:var(--muted)}
 .mini .v{font-size:17px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.setrow{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
+.setrow{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-bottom:1px solid var(--line);width:100%;text-align:left}
 .setrow:last-child{border-bottom:0}
-.setrow .t{flex:1;font-size:15px}
+.setrow .t{flex:1;min-width:0;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 .setrow .t small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
-.setrow .v{color:var(--muted);font-size:13.5px}
+.setrow .v{color:var(--muted);font-size:13.5px;flex:none}
 .setrow:active{background:var(--brand-soft)}
 .switch{width:48px;height:29px;border-radius:99px;background:var(--line);position:relative;transition:.2s;flex:0 0 48px}
 .switch.on{background:var(--brand)}
@@ -435,9 +435,12 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
 #toast{border-radius:14px;display:flex;align-items:center;justify-content:center;gap:12px;max-width:calc(100vw - 32px);width:max-content}
 #toast.has-action{pointer-events:auto}
 #toastUndo{font-size:14px;color:#ffc38c;font-weight:650;white-space:nowrap}
-.setrow select{max-width:150px}
-.settings-label{font-size:12px;letter-spacing:1px;color:var(--muted);margin:22px 4px 10px}
-.verline{margin-top:24px}
+#v-me{max-width:680px;margin-inline:auto;padding-bottom:20px}
+#v-me .balance-card{padding:12px 14px}
+#v-me .settings-group{padding:0;overflow:hidden;margin-bottom:10px;border-radius:15px}
+.setrow select{max-width:45%;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:6px 8px;font-size:14px;min-height:36px}
+.settings-label{font-size:12px;letter-spacing:1px;color:var(--muted);margin:14px 4px 6px}
+.verline{margin-top:14px}
 @media(max-width:639px){
   .brandmark{gap:8px}.brandmark small{display:none}.brandmark .mark{width:32px;height:32px;border-radius:11px}.brandmark strong{font-size:17px}
   .topbar{padding-top:calc(var(--safe-t) + 6px);padding-bottom:6px}
@@ -604,7 +607,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
 
     <!-- 我的 -->
     <section class="view" id="v-me">
-      <div class="card" style="margin-bottom:14px">
+      <div class="card balance-card">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
           <div style="font-size:12.5px;color:var(--muted)">总结余 · 全部收入 − 全部支出</div>
           <div style="font-size:12.5px;color:var(--muted)"><span id="meCount">0</span> 笔</div>
@@ -618,8 +621,8 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
       </div>
 
       <div class="settings-label">偏好与安全</div>
-      <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">
-        <div class="setrow"><div class="t">外观主题<small>选一个看着舒服的账本</small></div><select id="themeSelect" aria-label="外观主题" style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
+      <div class="card settings-group">
+        <div class="setrow"><div class="t">外观主题<small>选一个看着舒服的账本</small></div><select id="themeSelect" aria-label="外观主题"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></div>
         <div class="setrow">
           <div class="t"><span id="lockSettingLabel">密码锁</span><small id="lockSettingHint">打开 App 需输入 PIN 码</small></div>
           <button class="switch" id="pinSwitch" role="switch" aria-label="密码锁" aria-checked="false"></button>
@@ -629,7 +632,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
         </button>
         <div class="setrow" id="lockDelayRow">
           <div class="t">自动锁定<small>切到后台多久后重新加锁</small></div>
-          <select id="lockDelay" style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px">
+          <select id="lockDelay">
             <option value="0">立即</option>
             <option value="60000">1 分钟</option>
             <option value="300000">5 分钟</option>
@@ -639,7 +642,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
         </div>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">
+      <div class="card settings-group">
         <button class="setrow" id="backupFolderRow">
           <div class="t">备份位置<small id="backupFolderInfo">正在读取备份位置…</small></div>
           <div class="v" id="backupFolderAction">选择文件夹 ›</div>
@@ -653,7 +656,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
         </div>
         <div class="setrow">
           <div class="t">自动备份<small id="autoBackupHint">按周期保存到已选择的备份位置</small></div>
-          <select id="autoExport" aria-label="自动导出备份周期" style="background:var(--bg);border-radius:10px;padding:8px 10px;font-size:14px">
+          <select id="autoExport" aria-label="自动导出备份周期">
             <option value="off">关闭</option>
             <option value="daily">每天</option>
             <option value="weekly">每周</option>
@@ -681,7 +684,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
         </button>
       </div>
 
-      <div class="card" style="padding:0;overflow:hidden;margin-bottom:14px">
+      <div class="card settings-group">
         <button class="setrow" id="clearRow">
           <div class="t danger">清空全部数据<small style="color:var(--muted)">清空前会自动存一份快照</small></div>
           <div class="v">›</div>
@@ -809,7 +812,7 @@ var PALETTE = ['#ed8a2d','#f4bb46','#d56545','#996fca','#6f9b69','#d88aaa','#72a
 var WEEK = ['日','一','二','三','四','五','六'];
 var TYPE_NAME = { expense:'支出', income:'收入' };
 /* 发布时同步此版本与 sw.js 缓存版本；界面和备份从此读取。 */
-var APP_VERSION = '1.5.20';
+var APP_VERSION = '1.5.21';
 var MAX_CENTS = 99999999999;
 
 function $(id){ return document.getElementById(id); }
