@@ -153,6 +153,64 @@ try {
     assert.equal(response.headers.get('content-type'),'image/png');
     assert.equal(createHash('sha256').update(Buffer.from(await response.arrayBuffer())).digest('hex'),createHash('sha256').update(categoryImageBytes).digest('hex'),'served image bytes match the local PNG');
   }
+  // Compare a busy month with a smaller previous month, including the same category on both sides.
+  for(const nativeStats of [false,true]){
+    const sample=[];
+    function entry(ym,type,cat,amount){
+      sample.push({id:'stat-'+sample.length,type,cat,amount,date:ym+'-01',ts:sample.length+1,note:''});
+    }
+    const ymAt=i=>new Date(Date.UTC(date.getFullYear(),date.getMonth()-i,1)).toISOString().slice(0,7);
+    for(let i=5;i>=1;i--){
+      entry(ymAt(i),'expense','餐饮',[0,320000,520000,270000,425000,390000][i]);
+      entry(ymAt(i),'income','工资',[0,620000,450000,515000,580000,540000][i]);
+    }
+    for(const [name,amount] of [['居住',180000],['餐饮',48000],['餐饮',33000],['餐饮',19000],['交通',42000],['手办',35000],['理财',26000],['饮品',10000],['会员',7000]])entry(month,'expense',name,amount);
+    entry(month,'income','工资',630000);entry(month,'income','理财',20000);
+    const {page,ctx}=await context(nativeStats,null,{rows:sample});
+    await page.locator('#toggleSearch').click();await page.locator('#searchInput').fill('>99999');
+    await page.locator('#allMonths').check();
+    await page.locator('button[data-view="stats"]').click();
+    assert.equal(await page.locator('#stTotal').innerText(),'4,000.00');
+    assert.equal(await page.locator('#stPer').innerText(),'444.44');
+    assert.match(await page.locator('.stat-change').innerText(),/增加.*800\.00.*25%/);
+    assert.equal(await page.locator('#rankBox .ri').count(),7);
+    assert.match(await page.locator('#rankBox .ri').first().innerText(),/居住/);
+    assert.match(await page.locator('.legend').innerText(),/其余3类/);
+    assert.match(await page.locator('#trendReadout').innerText(),/2,500\.00/);
+    if(nativeStats)await page.screenshot({path:join(output,version+'-stats.png')});
+    await page.locator('[data-range="12"]').click();
+    assert.equal(await page.locator('.tcol').count(),12);
+    await page.locator('.tcol').nth(9).click();
+    assert.match(await page.locator('#trendReadout').innerText(),/-700\.00/);
+    assert.equal(await page.locator('#stTotal').innerText(),'4,000.00');
+    await page.locator('[data-open-month]').click();
+    assert.equal(await page.locator('#stTotal').innerText(),'5,200.00');
+    await page.locator('#todayBtn').click();
+    await page.locator('[data-sort="count"]').click();
+    assert.match(await page.locator('#rankBox .ri').first().innerText(),/餐饮/);
+    assert.match(await page.locator('#rankBox .ri').first().innerText(),/33\.3%/);
+    if(nativeStats){
+      await page.locator('#rankBox').scrollIntoViewIfNeeded();
+      await page.waitForFunction(()=>getComputedStyle(document.querySelector('#toast')).opacity==='0');
+      await page.screenshot({path:join(output,version+'-rank.png')});
+    }
+    await page.locator('#rankBox .ri').first().click();
+    assert.equal(await page.locator('#listBox .rec').count(),3);
+    assert.equal(await page.locator('#allMonths').isChecked(),false);
+    assert.equal(await page.locator('#searchInput').inputValue(),'');
+    await page.locator('button[data-view="stats"]').click();
+    await page.locator('#statSeg [data-type="income"]').click();
+    assert.equal(await page.locator('#stTotal').innerText(),'6,500.00');
+    await page.locator('.legend [data-stat-cat="理财"]').click();
+    assert.equal(await page.locator('#listBox .rec').count(),1);
+    assert.match(await page.locator('#listBox .rec .amt').innerText(),/200\.00/);
+    await page.locator('button[data-view="stats"]').click();
+    await page.locator('#nextM').click();
+    assert.equal(await page.locator('#rankCard').isVisible(),false);
+    assert.equal(await page.locator('#stPer').innerText(),'—');
+    await ctx.close();
+  }
+  results.push('Statistics: monthly comparison, six/twelve months, negative balances, preview and jump, count shares, type-specific details, empty months');
   const web = await context(false), native = await context(true), p = native.page;
   for (const [type, field] of [['expense','EXPENSE'],['income','INCOME']]) {
     const icons = nativeCategories(field+'_EMOJI');
@@ -616,7 +674,8 @@ try {
     assert.equal(await page.locator('.topbar').evaluate(el=>getComputedStyle(el).paddingTop),'6px','native host must not add CSS safe-area padding a second time');
     assert.equal(await page.locator('.tabbar').evaluate(el=>getComputedStyle(el).paddingBottom),'9px','native navigation safe area must not be duplicated');
     await page.locator('[data-view="stats"]').click();
-    assert.ok((await page.locator('.statgrid .card').first().boundingBox()).height<=74,'compact statistics at '+width);
+    assert.ok((await page.locator('.stat-hero').boundingBox()).height<=215,'compact statistics at '+width);
+    assert.ok(await page.locator('#v-stats').evaluate(el=>el.scrollWidth<=el.clientWidth),'statistics fit at '+width);
     await page.locator('[data-view="list"]').click();await page.locator('#fab').click();
     assert.equal(await page.locator('#sheetSave').isVisible(),true,'entry save visible at '+width);
     await test.ctx.close();

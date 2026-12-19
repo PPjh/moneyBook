@@ -6,8 +6,8 @@
 共同使用原远程 `https://github.com/PPjh/moneyBook.git`、历史和 `main` 分支。
 功能开发可使用临时分支，完成验证后合并；不使用两个长期分支代替两个客户端目录。
 
-- [`web/`](../web/README.md)：现有 Web / PWA 版，当前版本 1.5.16。
-- [`android/`](../android/README.md)：共享 Web 界面 + 原生 Java / SQLite，当前版本 1.2.9（测试版）。
+- [`web/`](../web/README.md)：现有 Web / PWA 版，当前版本 1.5.17。
+- [`android/`](../android/README.md)：共享 Web 界面 + 原生 Java / SQLite，当前版本 1.2.10（测试版）。
 - [备份格式](BACKUP_FORMAT.md)：两端进行文件导入、导出时的兼容参考。
 
 Git 命令建议在仓库根目录执行。例如 `git status`、`git diff`，确认本次改动范围后再提交。
@@ -25,8 +25,8 @@ Git 命令建议在仓库根目录执行。例如 `git status`、`git diff`，�
 
 该约定只同步项目代码与版本说明，不会同步个人账目，也不默认创建正式 Release 或上传签名材料。
 
-两端独立更新版本，不要求每次一起升级。发布标签建议分别为 `web-v1.5.16`、`android-v1.2.9`。
-Web 应用与缓存版本为 1.5.16，安卓版本为 1.2.9。构建和发布状态以对应提交的 Actions 运行结果为准。
+两端独立更新版本，不要求每次一起升级。发布标签建议分别为 `web-v1.5.17`、`android-v1.2.10`。
+Web 应用与缓存版本为 1.5.17，安卓版本为 1.2.10。构建和发布状态以对应提交的 Actions 运行结果为准。
 从安卓 1.1 起，构建时复制 `web/index.html` 与图标；Web 改 UI 后必须重建 APK，已安装 APK 不会热更新。
 共用界面不代表两端共用存储，安卓数据库和文件权限仍在原生层。
 

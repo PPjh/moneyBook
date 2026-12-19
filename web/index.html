@@ -109,45 +109,83 @@ input{background:none;border:0;outline:none}
 .seg button.on{background:var(--card);color:var(--fg);box-shadow:0 1px 3px rgba(0,0,0,.09)}
 .seg button.on[data-type="expense"]{color:var(--exp)}
 .seg button.on[data-type="income"]{color:var(--inc)}
-.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
-.statgrid .card{padding:12px 14px}
-.statgrid .lbl{font-size:12.5px;color:var(--muted)}
-.statgrid .val{font-size:19px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+#v-stats{font-variant-numeric:tabular-nums;padding-bottom:26px}
+.stat-hero{padding:12px 17px 14px;background:radial-gradient(ellipse at 95% 0%,#ffffff40,transparent 55%),linear-gradient(115deg,var(--hero-start),var(--hero-end));color:var(--hero-fg);border-radius:19px}
+.stat-head,.stat-switch{display:flex;align-items:center}
+.stat-head{justify-content:space-between;gap:6px;font-size:15px}
+.stat-head strong{font-weight:650}
+.stat-switch{background:var(--bg);padding:3px;border-radius:11px;gap:2px}
+.stat-switch button{color:var(--muted);font-size:12px;min-width:48px;padding:6px 10px;border-radius:8px;font-weight:550}
+.stat-switch button[aria-pressed=true]{background:var(--card);color:var(--brand);box-shadow:0 1px 4px #63330e1c;font-weight:650}
+#statSeg{background:#fff5df63}
+#statSeg button{color:var(--hero-fg);font-size:13px;padding:6px 15px}
+#statSeg button[aria-pressed=true]{background:#fffaf3;color:#a44509}
+.stat-hero strong{font-size:14px}
+.stat-amount{font-size:18px;font-weight:700;line-height:1.15;overflow-wrap:anywhere}
+#stTotal{font-size:clamp(26px,8vw,34px);letter-spacing:-.7px;margin-left:4px}
+.stat-change{font-size:12px;margin:5px 0 11px;overflow-wrap:anywhere}
+#stMoM{margin:0 3px}
+.statgrid,.trend-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:12px}
+.statgrid{border-top:1px solid #75380730;padding-top:9px}
+.statgrid b,.trend-values b{display:block;font-size:15px;overflow-wrap:anywhere;margin-top:1px}
+.statgrid>div:last-child,.trend-values>div:last-child{text-align:right}
+.statgrid>div:nth-child(2),.trend-values>div:nth-child(2){text-align:center}
+.stat-panels{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+.stat-panels .card{padding:13px 15px;min-width:0}
+.trend{display:flex;height:116px;margin:12px 0 8px;background:repeating-linear-gradient(to bottom,var(--line) 0 1px,transparent 1px 33.333%) top/100% calc(100% - 24px) no-repeat}
+.tcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;border-radius:8px;color:var(--muted)}
+.tcol[aria-pressed=true]{background:var(--brand-soft);color:var(--brand);font-weight:650}
+.tbars{display:flex;align-items:flex-end;justify-content:center;gap:5%;height:calc(100% - 24px);border-bottom:1px solid var(--line)}
+.tbars i{width:23%;max-width:16px;border-radius:4px 4px 0 0}
+.tlab{font-size:11px;line-height:24px;white-space:nowrap}
+.trend-caption{display:flex;align-items:center;justify-content:space-between;gap:5px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.trend-caption button{color:var(--brand);font-weight:600;padding:5px 0}
+.trend-values{color:var(--muted)}
+.trend-values b{color:var(--fg);font-size:14px}
+.trend-values i,.legend .dot{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px}
+#stCatCnt{color:var(--muted);font-size:12px}
+.donutwrap{display:flex;align-items:center;gap:16px;margin-top:10px}
+.donut{position:relative;width:39%;max-width:150px;flex:none}
+.donut svg{width:100%;height:auto;display:block}
+.donut .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#stTop{font-size:12px;color:var(--muted);max-width:60%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.donut .mid b{font-size:clamp(14px,4vw,19px)}
+.legend{flex:1;min-width:0}
+.legend .li{width:100%;display:flex;align-items:center;text-align:left;font-size:13px;min-height:32px;gap:3px}
+.legend .dot{flex:none;border:0}
+.legend .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.legend .pc{font-weight:600}
+.rank{margin-top:5px}
+.rank .ri{width:100%;text-align:left;padding:6px 0;display:block}
+.rank .ri+.ri{border-top:1px solid var(--line)}
+.rank .top{display:flex;justify-content:space-between;align-items:center;font-size:14px;gap:7px;flex-wrap:wrap}
+.rank .top b{font-weight:600;overflow-wrap:anywhere}
+.rank .category-image{width:20px;height:20px}
+.rank .top .v{font-weight:650;margin-left:auto;overflow-wrap:anywhere}
+.rank .top .v:after{content:"›";margin-left:8px;color:var(--muted)}
+.rank-meta{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);margin-top:3px}
+.bar{height:6px;flex:1;border-radius:4px;background:var(--bg);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:4px}
+.rank .ri:active,.legend button:active{background:var(--brand-soft)}
+@media(max-width:359px){
+  .stat-panels .card,.stat-hero{padding:11px 12px}
+  .statgrid b,.trend-values b{font-size:13px}
+  .donutwrap{gap:10px}
+}
+@media(min-width:760px){
+  .stat-panels{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:start;grid-template-rows:auto 1fr}
+  .stat-trend,.stat-breakdown{grid-column:1}
+  .stat-rank{grid-column:2;grid-row:1 / span 2}
+  .stat-hero{display:grid;grid-template-columns:1fr 1fr;gap:4px 28px;padding:16px 22px}
+  .stat-hero .stat-head{grid-column:1/-1}
+  .statgrid{grid-column:2;grid-row:2 / span 2;border:0;align-self:center}
+  .stat-change{margin-bottom:0}
+  .stat-panels .card{padding:16px 20px}
+}
 .h2{font-size:14px;font-weight:650;margin:20px 6px 10px;color:var(--fg);display:flex;justify-content:space-between;align-items:baseline}
 .h2 span{font-size:12.5px;color:var(--muted);font-weight:500}
 
-/* 环形图 */
-.donutwrap{display:flex;align-items:center;gap:16px}
-.donut{position:relative;width:132px;height:132px;flex:0 0 132px}
-.donut svg{width:100%;height:100%;display:block}
-.donut .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
-.donut .mid .t{font-size:11px;color:var(--muted)}
-.donut .mid .v{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:1px}
-.legend{flex:1;min-width:0;display:flex;flex-direction:column;gap:7px;max-height:150px;overflow:auto}
-.legend .li{display:flex;align-items:center;gap:8px;font-size:13px}
-.legend .dot{width:9px;height:9px;border-radius:3px;flex:0 0 9px}
-.legend .nm{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.legend .pc{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12.5px}
-.legend .vv{font-variant-numeric:tabular-nums;font-weight:600;font-size:12.5px}
 
-/* 排行 */
-.rank{display:flex;flex-direction:column;gap:12px;margin-top:2px}
-.rank .ri .top{display:flex;justify-content:space-between;font-size:13.5px;margin-bottom:5px}
-.rank .ri .top b{font-weight:550}
-.rank .category-image{width:20px;height:20px}
-.rank .ri .top .v{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
-.bar{height:7px;border-radius:4px;background:var(--bg);overflow:hidden}
-.bar i{display:block;height:100%;border-radius:4px;transition:width .35s ease}
-
-/* 趋势 */
-.trend{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:150px;padding-top:10px}
-.tcol{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%}
-.tbars{flex:1;display:flex;align-items:flex-end;gap:3px;width:100%;justify-content:center}
-.tbars i{width:11px;border-radius:3px 3px 0 0;min-height:2px;display:block}
-.tlab{font-size:11px;color:var(--muted);white-space:nowrap}
-.legend2{display:flex;gap:16px;font-size:12.5px;color:var(--muted);margin-top:6px}
-.legend2 span{display:flex;align-items:center;gap:5px}
-.legend2 i{width:9px;height:9px;border-radius:3px;display:block}
 
 /* 备份 / 恢复 */
 .snap{display:flex;align-items:center;gap:11px;padding:11px 14px;border-bottom:1px solid var(--line);width:100%;text-align:left}
@@ -354,7 +392,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
 .loadmore{width:100%;padding:14px;color:var(--brand);font-size:13px;margin-top:14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
 .notice{background:var(--brand-soft);color:var(--fg);font-size:12px;line-height:1.7;padding:12px 18px;border-bottom:1px solid var(--line)}
 .notice button{color:var(--brand);text-decoration:underline;margin-left:8px}
-.statgrid .card{padding:16px}
+
 .h2{margin-top:24px}
 .tabbar{padding:9px 12px calc(9px + var(--safe-b));gap:8px}
 .tabbar button{padding:7px;gap:4px;flex-direction:row;justify-content:center;font-size:12px}
@@ -426,7 +464,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
   .list-heading{margin-top:12px}
   .empty{padding:32px 16px}.empty .e{font-size:32px}
   .fab{height:48px;border-radius:16px;padding:0 16px;font-size:23px}.fab span{font-size:13px}
-  .statgrid .card{padding:10px 12px}.statgrid .lbl{font-size:12px}.statgrid .val{font-size:17px;line-height:1.25;margin-top:1px;overflow-wrap:anywhere}
+
   .h2{margin-top:18px}
 }
 @media(max-width:380px){
@@ -448,7 +486,7 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
   .tabbar{position:absolute;left:16px;top:114px;bottom:24px;width:78px;border:0;background:transparent;flex-direction:column;justify-content:flex-start;padding:0;gap:12px}
   .tabbar button{flex:0 0 auto;flex-direction:column;padding:14px 6px;border-radius:16px;gap:7px}
   .tabbar button .ti svg{width:23px;height:23px}.list-tools{grid-template-columns:1fr;gap:12px}
-  .fab{bottom:30px}.statgrid{grid-template-columns:repeat(4,1fr);gap:12px}.statgrid .val{font-size:21px}
+  .fab{bottom:30px}
   .rec{padding:12px 16px}.rec .amt{font-size:16px}.overview{grid-template-columns:1.35fr 1fr}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
@@ -522,26 +560,43 @@ body[data-view="stats"] .fab,body[data-view="me"] .fab{display:none}
 
     <!-- 统计 -->
     <section class="view" id="v-stats">
-      <div class="seg" id="statSeg">
-        <button data-type="expense" class="on">支出</button>
-        <button data-type="income">收入</button>
+      <div class="stat-hero">
+        <div class="stat-head">
+          <strong id="statTitle">支出合计</strong>
+          <div id="statSeg" class="stat-switch" role="group" aria-label="统计类型">
+            <button data-type="expense" aria-pressed="true">支出</button>
+            <button data-type="income" aria-pressed="false">收入</button>
+          </div>
+        </div>
+        <div class="stat-amount">¥<span id="stTotal">0.00</span></div>
+        <div class="stat-change"><span id="compareLabel">较上月</span> <b id="stMoM">—</b> <span id="stDelta"></span></div>
+        <div class="statgrid">
+          <div><span id="avgTitle">日均</span><b id="stAvg"></b></div>
+          <div><span>笔均</span><b id="stPer"></b></div>
+          <div><span>记账笔数</span><b id="stCount"></b></div>
+        </div>
       </div>
-      <div class="statgrid">
-        <div class="card"><div class="lbl">本月合计</div><div class="val" id="stTotal">0.00</div></div>
-        <div class="card"><div class="lbl">环比上月</div><div class="val" id="stMoM">—</div></div>
-        <div class="card"><div class="lbl">日均</div><div class="val" id="stAvg">0.00</div></div>
-        <div class="card"><div class="lbl">最多的一类</div><div class="val" id="stTop">—</div></div>
-      </div>
-      <div class="h2">分类占比 <span id="stCatCnt"></span></div>
-      <div class="card" id="donutCard"></div>
-      <div class="h2">分类排行</div>
-      <div class="card"><div class="rank" id="rankBox"></div></div>
-      <div class="h2">近 6 个月趋势 <span>支出 / 收入</span></div>
-      <div class="card">
-        <div class="trend" id="trendBox"></div>
-        <div class="legend2">
-          <span><i style="background:var(--exp)"></i>支出</span>
-          <span><i style="background:var(--inc)"></i>收入</span>
+      <div class="stat-panels">
+        <div class="card stat-trend">
+          <div class="stat-head"><strong>收支趋势</strong>
+            <div class="stat-switch" id="trendRange" role="group" aria-label="趋势范围">
+              <button data-range="6" aria-pressed="true">近6个月</button><button data-range="12" aria-pressed="false">近12月</button>
+            </div>
+          </div>
+          <div class="trend" id="trendBox" role="group" aria-label="选择月份查看收支"></div>
+          <div id="trendReadout" aria-live="polite"></div>
+        </div>
+        <div class="card stat-breakdown">
+          <div class="stat-head"><strong id="splitTitle">支出构成</strong><span id="stCatCnt"></span></div>
+          <div id="donutCard"></div>
+        </div>
+        <div class="card stat-rank" id="rankCard">
+          <div class="stat-head"><strong>分类排行</strong>
+            <div class="stat-switch" id="rankSort" role="group" aria-label="排行依据">
+              <button data-sort="amount" aria-pressed="true">金额</button><button data-sort="count" aria-pressed="false">笔数</button>
+            </div>
+          </div>
+          <div class="rank" id="rankBox"></div>
         </div>
       </div>
     </section>
@@ -753,7 +808,7 @@ var PALETTE = ['#ed8a2d','#f4bb46','#d56545','#996fca','#6f9b69','#d88aaa','#72a
 var WEEK = ['日','一','二','三','四','五','六'];
 var TYPE_NAME = { expense:'支出', income:'收入' };
 /* 发布时同步此版本与 sw.js 缓存版本；界面和备份从此读取。 */
-var APP_VERSION = '1.5.16';
+var APP_VERSION = '1.5.17';
 var MAX_CENTS = 99999999999;
 
 function $(id){ return document.getElementById(id); }
@@ -935,7 +990,7 @@ if(!cfg.budgets || typeof cfg.budgets !== 'object' || Array.isArray(cfg.budgets)
 if(cfg.pin && (typeof cfg.pin.salt !== 'string' || typeof cfg.pin.hash !== 'string' || !/^[4-6]$/.test(String(cfg.pin.len)))) cfg.pin = null;
 if([0,60000,300000,1800000,-1].indexOf(cfg.lockDelay) < 0) cfg.lockDelay = 60000;
 
-var state = { month: curMonth(), statType:'expense', editing:null, entryType:'expense', entryCat:null, locked:false,
+var state = { month: curMonth(), statType:'expense', trendRange:6, rankSort:'amount', editing:null, entryType:'expense', entryCat:null, locked:false,
               query:'', listType:'all', category:'', allMonths:false, limit:100 };
 
 function persistCfg(){ return saveJSON(KEY_CFG, cfg); }
@@ -1148,89 +1203,108 @@ function renderList(){
 }
 
 /* ===================== 统计 ===================== */
+function statPercent(value){
+  if(value > 0 && value < 0.1) return '<0.1%';
+  if(value < 100 && value > 99.9) return '>99.9%';
+  return Number(value.toFixed(1)) + '%';
+}
 function renderStats(){
-  var ym = state.month;
-  $('mlabel').textContent = monthLabel(ym);
-  var type = state.statType;
-  var list = monthRecords(ym).filter(function(r){ return r.type === type; });
-  var total = sumCents(list);
-  var prevList = records.filter(function(r){ return r.date.slice(0,7) === shiftMonth(ym,-1) && r.type === type; });
-  var prevTotal = sumCents(prevList);
-
+  var ym = state.month, type = state.statType, label = TYPE_NAME[type];
+  var list = [], totals = Object.create(null);
+  records.forEach(function(r){
+    var key = ymOf(r.date);
+    if(!totals[key]) totals[key] = {expense:0,income:0};
+    totals[key][r.type] += r.amount;
+    if(key === ym && r.type === type) list.push(r);
+  });
+  var total = sumCents(list), previous = totals[shiftMonth(ym,-1)];
+  var prevTotal = previous ? previous[type] : 0, delta = total - prevTotal;
+  $('statTitle').textContent = (+ym.slice(5)) + '月' + label + '合计';
   $('stTotal').textContent = yuan(total);
-  if(prevTotal > 0){
-    var d = (total - prevTotal) / prevTotal * 100;
-    var el = $('stMoM');
-    el.textContent = (d>0?'+':'') + d.toFixed(0) + '%';
-    el.style.color = d === 0 ? 'var(--muted)' : ((type === 'expense' ? d > 0 : d < 0) ? 'var(--exp)' : 'var(--inc)');
-  } else {
-    var el2 = $('stMoM'); el2.textContent = '—'; el2.style.color = '';
-  }
-  var dim = daysInMonth(ym);
-  var passed = (ym === curMonth()) ? new Date().getDate() : dim;
-  $('stAvg').textContent = yuan(Math.round(total / Math.max(1, passed)));
-
+  $('compareLabel').hidden = !prevTotal;
+  $('stMoM').hidden = !prevTotal;
+  $('stMoM').textContent = !prevTotal ? '—' : !delta ? '持平' :
+    (delta > 0 ? '增加 ' : '减少 ') + '¥' + yuan(Math.abs(delta));
+  $('stDelta').textContent = !prevTotal ? '上月无' + label + '记录' : !delta ? '' :
+    '（' + statPercent(Math.abs(delta) / prevTotal * 100) + '）';
+  var passed = ym === curMonth() ? new Date().getDate() : daysInMonth(ym);
+  $('avgTitle').textContent = '日均 · ' + passed + '天';
+  $('stAvg').textContent = yuan(Math.round(total / passed));
+  $('stPer').textContent = list.length ? yuan(Math.round(total / list.length)) : '—';
+  $('stCount').textContent = list.length + ' 笔';
+  renderTrend(totals);
   var agg = aggregate(list);
-  $('stTop').textContent = agg.length ? agg[0].cat : '—';
-  $('stCatCnt').textContent = agg.length ? agg.length + ' 类' : '';
-
-  // 环形图
+  $('splitTitle').textContent = label + '构成';
+  $('stCatCnt').textContent = agg.length + ' 类';
+  $('rankCard').hidden = !agg.length;
   if(!agg.length){
-    $('donutCard').innerHTML = '<div class="empty" style="padding:26px 0"><span class="e">📊</span>本月暂无' + TYPE_NAME[type] + '记录</div>';
-  } else {
-    var R = 44, C = 2 * Math.PI * R, off = 0, seg = '';
-    for(var i=0;i<agg.length;i++){
-      var a = agg[i], len = C * a.cents / total;
-      seg += '<circle cx="60" cy="60" r="' + R + '" fill="none" stroke="' + a.color + '" stroke-width="15" ' +
-             'stroke-dasharray="' + Math.max(0.6, len-1.4).toFixed(2) + ' ' + (C - Math.max(0.6, len-1.4)).toFixed(2) + '" ' +
-             'stroke-dashoffset="' + (-off).toFixed(2) + '"></circle>';
-      off += len;
-    }
-    var legend = '';
-    for(var j=0;j<agg.length;j++){
-      legend += '<div class="li"><i class="dot" style="background:' + agg[j].color + '"></i>' +
-        '<span class="nm">' + esc(agg[j].cat) + '</span>' +
-        '<span class="pc">' + agg[j].pct.toFixed(0) + '%</span>' +
-        '<span class="vv">' + yuan(agg[j].cents) + '</span></div>';
-    }
-    $('donutCard').innerHTML =
-      '<div class="donutwrap"><div class="donut">' +
-      '<svg viewBox="0 0 120 120"><g transform="rotate(-90 60 60)">' +
-      '<circle cx="60" cy="60" r="44" fill="none" stroke="var(--bg)" stroke-width="15"></circle>' + seg +
-      '</g></svg><div class="mid"><div class="t">' + TYPE_NAME[type] + '</div><div class="v">¥' + kYuan(total) + '</div></div></div>' +
-      '<div class="legend">' + legend + '</div></div>';
+    $('donutCard').innerHTML = '<div class="empty" style="padding:24px 0">这个月还没有' + label + '记录</div>';
+    $('rankBox').innerHTML = '';
+    return;
   }
-
-  // 排行
-  var rk = '';
-  for(var m=0;m<agg.length;m++){
-    var w = total ? agg[m].cents/total*100 : 0;
-    rk += '<div class="ri"><div class="top"><b>' + catIcon(type, agg[m].cat) + ' ' + esc(agg[m].cat) + ' <span style="color:var(--muted);font-weight:400">' + agg[m].n + '笔</span></b>' +
-          '<span class="v">' + yuan(agg[m].cents) + ' · ' + w.toFixed(0) + '%</span></div>' +
-          '<div class="bar"><i style="width:' + Math.max(2,w).toFixed(1) + '%;background:' + agg[m].color + '"></i></div></div>';
+  // 保持环图与图例一致，完整分类保留在排行中。
+  var slices = agg.slice(0,5);
+  if(agg.length > 5){
+    var rest = agg.slice(4).reduce(function(sum,a){ return sum + a.cents; },0);
+    slices[4] = {cat:'其余' + (agg.length-4) + '类',pct:rest/total*100,color:'#a49990',grouped:true};
   }
-  $('rankBox').innerHTML = rk || '<div class="empty" style="padding:20px 0">暂无数据</div>';
+  var circumference = 2 * Math.PI * 50, offset = 0, arcs = '', legend = '';
+  slices.forEach(function(a){
+    var len = circumference * a.pct / 100;
+    var arc = slices.length === 1 ? len : len - Math.min(2,len*0.08);
+    arcs += '<circle cx="60" cy="60" r="50" fill="none" stroke="' + a.color + '" stroke-width="16" stroke-dasharray="' +
+      arc + ' ' + (circumference-arc) + '" stroke-dashoffset="' + (-offset) + '"></circle>';
+    offset += len;
+    legend += (a.grouped ? '<div class="li">' : '<button class="li" data-stat-cat="' + esc(a.cat) + '">') +
+      '<i class="dot" style="background:' + a.color + '"></i><span class="nm">' + esc(a.cat) +
+      '</span><span class="pc">' + esc(statPercent(a.pct)) + '</span>' + (a.grouped ? '</div>' : '</button>');
+  });
+  $('donutCard').innerHTML = '<div class="donutwrap"><div class="donut"><svg aria-hidden="true" viewBox="0 0 120 120">' +
+    '<g transform="rotate(-90 60 60)">' + arcs + '</g></svg><div class="mid"><span id="stTop">' + esc(agg[0].cat) + '</span><b>' +
+    esc(statPercent(agg[0].pct)) + '</b></div></div><div class="legend">' + legend + '</div></div>';
 
-  // 趋势
-  var months = [];
-  for(var k=5;k>=0;k--) months.push(shiftMonth(ym, -k));
-  var max = 1, data = months.map(function(mm){
-    var ml = monthRecords(mm);
-    var e = sumCents(ml.filter(function(r){ return r.type==='expense'; }));
-    var n = sumCents(ml.filter(function(r){ return r.type==='income'; }));
-    if(e > max) max = e; if(n > max) max = n;
-    return { ym:mm, e:e, n:n };
-  });
-  var tr = '';
-  data.forEach(function(d, idx){
-    var he = d.e ? Math.max(3, d.e/max*100) : 0;
-    var hi = d.n ? Math.max(3, d.n/max*100) : 0;
-    tr += '<div class="tcol" title="' + d.ym + '"><div class="tbars">' +
-      '<i style="height:' + he.toFixed(1) + '%;background:var(--exp)" title="支出 ' + yuan(d.e) + '"></i>' +
-      '<i style="height:' + hi.toFixed(1) + '%;background:var(--inc)" title="收入 ' + yuan(d.n) + '"></i>' +
-      '</div><div class="tlab">' + (d.ym === curMonth() ? '本月' : (+d.ym.slice(5,7)) + '月') + '</div></div>';
-  });
-  $('trendBox').innerHTML = tr;
+  var byCount = state.rankSort === 'count';
+  if(byCount) agg.sort(function(a,b){ return b.n-a.n || b.cents-a.cents; });
+  $('rankBox').innerHTML = agg.map(function(a){
+    var share = byCount ? a.n / list.length * 100 : a.pct;
+    return '<button class="ri" data-stat-cat="' + esc(a.cat) + '"><span class="top"><b>' +
+      catIcon(type,a.cat) + ' ' + esc(a.cat) + '</b><span class="v">¥' + yuan(a.cents) + '</span></span>' +
+      '<span class="rank-meta">' + a.n + ' 笔<span class="bar"><i style="width:' + share.toFixed(1) +
+      '%;background:' + a.color + '"></i></span>' + (byCount ? '笔数' : '金额') + '占比 ' + esc(statPercent(share)) + '</span></button>';
+  }).join('');
+}
+
+function renderTrend(totals){
+  var months = [], max = 1;
+  for(var k=state.trendRange-1;k>=0;k--){
+    var ym = shiftMonth(state.month,-k);
+    var d = totals[ym] || {expense:0,income:0};
+    max = Math.max(max,d.expense,d.income);
+    months.push({ym:ym,e:d.expense,i:d.income});
+  }
+  function bar(cents,color){
+    var height = cents ? Math.max(2,cents/max*100) : 0;
+    return '<i style="height:' + height.toFixed(2) + '%;background:var(--' + color + ')"></i>';
+  }
+  $('trendBox').innerHTML = months.map(function(d){
+    var name = monthLabel(d.ym) + ' 支出 ' + yuan(d.e) + ' 收入 ' + yuan(d.i);
+    return '<button class="tcol" data-month="' + d.ym + '" aria-label="' + name + '" aria-pressed="false">' +
+      '<span class="tbars">' + bar(d.e,'exp') + bar(d.i,'inc') + '</span><span class="tlab">' +
+      (+d.ym.slice(5)) + (state.trendRange === 6 ? '月' : '') + '</span></button>';
+  }).join('');
+  function preview(d){
+    document.querySelectorAll('#trendBox button').forEach(function(b){ b.setAttribute('aria-pressed',String(b.dataset.month === d.ym)); });
+    $('trendReadout').innerHTML = '<div class="trend-caption"><span>' + monthLabel(d.ym) + '</span>' +
+      (d.ym === state.month ? '<span>点选月份查看收支</span>' : '<button data-open-month="' + d.ym + '">查看该月统计 ›</button>') +
+      '</div><div class="trend-values"><div><i style="background:var(--exp)"></i>支出<b>' + yuan(d.e) +
+      '</b></div><div><i style="background:var(--inc)"></i>收入<b>' + yuan(d.i) +
+      '</b></div><div>结余<b>' + yuan(d.i-d.e) + '</b></div></div>';
+  }
+  preview(months[months.length-1]);
+  $('trendBox').onclick = function(e){
+    var b = e.target.closest('[data-month]');
+    if(b) preview(months.find(function(d){ return d.ym === b.dataset.month; }));
+  };
 }
 
 /* ===================== 备份与恢复 ===================== */
@@ -2072,10 +2146,42 @@ $('amt').addEventListener('input', function(){
   updateCalc();
 });
 $('amt').addEventListener('keydown', function(e){ if(e.key === 'Enter'){ this.blur(); saveEntry(); } });
+function markStatSwitch(id,button){
+  document.querySelectorAll('#' + id + ' button').forEach(function(x){ x.setAttribute('aria-pressed',String(x === button)); });
+}
+$('trendRange').onclick = function(e){
+  var b = e.target.closest('[data-range]'); if(!b) return;
+  state.trendRange = +b.dataset.range;
+  markStatSwitch('trendRange',b); renderStats();
+};
+$('trendReadout').onclick = function(e){
+  var b = e.target.closest('[data-open-month]'); if(!b || !validMonth(b.dataset.openMonth)) return;
+  $('monthPicker').value = b.dataset.openMonth;
+  $('monthPicker').onchange(); $('views').scrollTop = 0;
+};
+$('rankSort').onclick = function(e){
+  var b = e.target.closest('[data-sort]'); if(!b) return;
+  state.rankSort = b.dataset.sort;
+  markStatSwitch('rankSort',b); renderStats();
+};
+function openStatDetails(e){
+  var b = e.target.closest('[data-stat-cat]'); if(!b) return;
+  resetFilters();
+  state.category = b.dataset.statCat;
+  state.listType = state.statType;
+  document.querySelectorAll('#listSeg button').forEach(function(x){
+    var active = x.dataset.filter === state.listType;
+    x.classList.toggle('on',active); x.setAttribute('aria-pressed',String(active));
+  });
+  renderList(); switchView('list');
+  $('categoryFilter').focus();
+}
+$('rankBox').onclick = openStatDetails;
+$('donutCard').onclick = openStatDetails;
 $('statSeg').addEventListener('click', function(e){
   var b = e.target.closest('button[data-type]'); if(!b) return;
   state.statType = b.dataset.type;
-  document.querySelectorAll('#statSeg button').forEach(function(x){ x.classList.toggle('on', x === b); });
+  markStatSwitch('statSeg',b);
   renderStats();
 });
 

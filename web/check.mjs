@@ -188,8 +188,11 @@ if (app) {
   ok(/今天|昨天|月/.test(els.get('listBox').innerHTML), '明细按天分组显示日期');
 
   eq(els.get('stTotal').textContent, '25.50', '统计页 · 本月合计');
-  eq(els.get('stTop').textContent, '餐饮', '统计页 · 最多的一类');
+  ok(els.get('donutCard').innerHTML.includes('id="stTop">餐饮</span>'), '统计页 · 最多的一类');
   eq(els.get('stAvg').textContent, '0.82', '统计页 · 日均（25.50 ÷ 31）');
+  eq(els.get('stPer').textContent,'25.50','笔均按笔数计算');
+  eq(els.get('stCount').textContent,'1 笔','当前统计笔数');
+  ok(els.get('trendReadout').innerHTML.includes('-25.50'),'支出超过收入时显示负结余');
   eq(els.get('stMoM').textContent, '—', '统计页 · 无上月数据时显示 —');
   ok(/<circle/.test(els.get('donutCard').innerHTML), '环形图生成 SVG 扇形');
   ok(/餐饮/.test(els.get('donutCard').innerHTML), '环形图列出分类');
@@ -214,7 +217,7 @@ if (app) {
   eq(els.get('sumCnt').textContent, 2, '笔数累加到 2');
   step('统计页切到收入', () => fire(els.get('statSeg'), 'click', { type: 'income' }));
   eq(els.get('stTotal').textContent, '8,000.00', '统计页收入合计');
-  eq(els.get('stTop').textContent, '工资', '统计页收入最多的一类');
+  ok(els.get('donutCard').innerHTML.includes('id="stTop">工资</span>'), '统计页收入最多的一类');
   ok(/工资/.test(els.get('rankBox').innerHTML), '收入排行渲染');
 
   step('编辑记录', () => {
