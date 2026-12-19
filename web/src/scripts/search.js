@@ -68,6 +68,7 @@ function openCategoryPicker(){
   $('panelClose').focus();
 }
 function resetFilters(){
+  state.calendarDate = ''; state.calendarOpen = false;
   state.query = ''; state.listType = 'all'; state.category = ''; state.allMonths = false; state.limit = 100;
   $('searchInput').value = ''; $('allMonths').checked = false;
   setSearchOpen(false);

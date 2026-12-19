@@ -9,6 +9,7 @@ Web 和安卓使用同一套页面。先在 `web/src/` 找到要改的功能，�
 | 功能 | 页面与样式 | 脚本 |
 | --- | --- | --- |
 | 首页收支、预算和明细 | views/ledger.html、styles/overview.css、styles/ledger.css | scripts/ledger.js、scripts/budget.js |
+| 收支日历与按日补记 | views/ledger.html、styles/calendar.css | scripts/calendar.js、scripts/calendar-events.js |
 | 搜索与分类选择 | styles/search-list.css、styles/picker.css | scripts/search.js、scripts/ledger-events.js |
 | 记一笔、金额计算 | views/entry.html、styles/entry.css | scripts/entry.js、scripts/amounts.js、scripts/entry-events.js |
 | 统计与排行 | views/statistics.html、styles/statistics.css | scripts/statistics.js、scripts/statistics-events.js |

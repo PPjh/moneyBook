@@ -110,6 +110,29 @@ try{
 
   const mobile = await newTestPage({width:390,height:844});
   await mobile.page.screenshot({path:screenshot('mobile'),fullPage:true});
+  const cal = mobile.page;
+  await cal.locator('#toggleCalendar').click();
+  await cal.locator('[data-date="'+month+'-18"]').click();
+  assert.equal(await cal.locator('#calendarExpense').innerText(),'¥56.00');
+  assert.equal(await cal.locator('#listCount').innerText(),'2 笔记录');
+  await cal.screenshot({path:screenshot('calendar'),fullPage:true});
+  await cal.locator('[data-date="'+month+'-09"]').click();
+  await cal.getByRole('button',{name:'为这天记一笔'}).click();
+  assert.equal(await cal.locator('#date').inputValue(),month+'-09');
+  await cal.keyboard.press('Escape');
+  await cal.locator('#calendarReset').click();
+  await cal.locator('#allMonths').check();
+  assert.equal(await cal.locator('#ledgerCalendar').isVisible(),false);
+  await cal.locator('#toggleCalendar').click();
+  assert.equal(await cal.locator('#allMonths').isChecked(),false);
+  await cal.locator('#toggleCalendar').click();
+  await cal.locator('[data-id="demo-1"]').click();
+  await cal.locator('#copyEntry').click();
+  assert.equal(await cal.locator('#sheetDelete').isVisible(),false);
+  assert.equal(await cal.locator('#amt').inputValue(),'38.00');
+  await cal.locator('#sheetSave').click();
+  assert.equal(await cal.locator('#listCount').innerText(),'8 笔记录');
+  results.push('calendar: daily totals, backdating, cross-month switching, copy draft and save passed');
   assert.equal(await mobile.page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
   await mobile.page.locator('#fab').click();
   await mobile.page.screenshot({path:screenshot('entry'),fullPage:true});
@@ -128,8 +151,18 @@ try{
   await mobile.page.waitForFunction(()=>document.getElementById('lock').hidden);
   results.push('mobile: layout/dialog/PIN setup-confirm-reload-unlock passed');
   await mobile.context.close();
-  for(const width of [320,360,768]){
+  for(const width of [320,360,768,960,1440]){
     const test = await newTestPage({width,height:740});
+    await test.page.locator('#toggleCalendar').click();
+    await test.page.locator('[data-date="'+month+'-16"]').click();
+    assert.equal(await test.page.locator('#calendarIncome').innerText(),'¥8,500.00');
+    assert.equal(await test.page.locator('.overview').isVisible(),false);
+    assert.ok(await test.page.locator('#ledgerCalendar').evaluate(el=>el.scrollWidth<=el.clientWidth),'calendar fits '+width);
+    if(width===1440)await test.page.screenshot({path:screenshot('calendar-wide')});
+    await test.page.locator('#prevM').click();
+    assert.equal(await test.page.locator('#calendarReset').isVisible(),false);
+    await test.page.locator('#toggleCalendar').click();
+    assert.equal(await test.page.locator('.overview').isVisible(),true);
     assert.equal(await test.page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true,`no horizontal overflow at ${width}`);
     await test.page.locator('#fab').click();
     assert.equal(await test.page.getByRole('button',{name:'保存',exact:true}).isVisible(),true,`entry save visible at ${width}`);

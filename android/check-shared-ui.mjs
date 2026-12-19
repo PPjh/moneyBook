@@ -249,7 +249,13 @@ try {
   assert.ok(layout.overview.height <= 238, 'combined cards must be smaller than 1.1.1 (268px)');
   assert.ok(layout.details.top <= 365, 'collapsed search must not reserve a full search row');
   assert.ok(layout.record.height>=52 && layout.record.height<=60, 'slightly smaller rows retain a comfortable touch target');
-  for(const name of ['details','search','statistics','entry','dark']) {
+  for(const name of ['details','calendar','search','statistics','entry','dark']) {
+    if(name==='calendar')for(const x of [web,native]){
+      await x.page.locator('#toggleCalendar').click();
+      await x.page.locator('[data-date="'+month+'-18"]').click();
+      assert.equal(await x.page.locator('#calendarExpense').innerText(),'¥56.00');
+      assert.equal(await x.page.locator('#listCount').innerText(),'2 笔记录');
+    }
     if(name==='search')for(const x of [web,native]){await x.page.locator('#toggleSearch').click();await x.page.locator('#searchInput').fill('午餐');}
     if(name==='statistics')for(const x of [web,native])await x.page.locator('[data-view="stats"]').click();
     if(name==='entry')for(const x of [web,native]){await x.page.locator('[data-view="list"]').click();await x.page.locator('#fab').click();}
@@ -263,6 +269,7 @@ try {
     const a=await web.page.screenshot({path:join(output,'web-'+name+'.png')}),b=await p.screenshot({path:join(output,'android-'+name+'.png')});
     assert.equal(createHash('sha256').update(a).digest('hex'),createHash('sha256').update(b).digest('hex'),name+' screenshot must match Web pixel-for-pixel in the same browser');
     results.push(name+': shared Web/native-adapter screenshots are pixel-identical at 390 × 844');
+    if(name==='calendar')for(const x of [web,native])await x.page.locator('#toggleCalendar').click();
     if(name==='search')for(const x of [web,native]){await x.page.locator('#clearSearch').click();await x.page.locator('#closeSearch').click();}
   }
   for(const x of [web,native]) {

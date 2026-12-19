@@ -22,10 +22,11 @@ function openEntry(rec){
   document.querySelectorAll('#typeSeg button').forEach(function(b){ b.classList.toggle('on', b.dataset.type === state.entryType); });
   state.entryCat = rec ? rec.cat : defaultEntryCategory(state.entryType);
   $('amt').value = rec ? (rec.amount/100).toFixed(2) : '';
-  $('date').value = rec ? rec.date : todayStr();
+  $('date').value = rec ? rec.date : state.calendarDate || todayStr();
   $('note').value = rec ? (rec.note || '') : '';
   $('sheetTitle').textContent = rec ? '编辑记录' : '记一笔';
   $('sheetDelete').hidden = !rec;
+  $('copyEntry').hidden = !rec || !CATS[rec.type].some(function(c){ return c[0] === rec.cat; });
   $('saveContinue').hidden = !!rec;
   buildCats();
   updateCalc();
@@ -35,6 +36,18 @@ function openEntry(rec){
     // Do not steal focus if the user has already chosen a field or control in the sheet.
     if($('sheet').classList.contains('show') && (!active || !active.closest('#sheet'))) $('amt').focus();
   }, 280);
+}
+/* 将当前表单转成新草稿，原记录和存储都不动。 */
+function copyEntry(){
+  if(!state.editing || state.locked) return;
+  state.editing = null;
+  $('sheetTitle').textContent = '再记一笔';
+  $('date').value = todayStr();
+  $('sheetDelete').hidden = true;
+  $('copyEntry').hidden = true;
+  $('saveContinue').hidden = false;
+  $('amt').focus();
+  $('amt').select();
 }
 /* 算式实时预览：输入里出现运算符时，在旁边显示 =结果 */
 function updateCalc(){
@@ -75,7 +88,10 @@ function saveEntry(keepOpen){
   cfg.lastCat[state.entryType] = state.entryCat;
   persistCfg();
   state.month = date.slice(0,7);
-  resetFilters(); refresh();
+  var keepDay = state.calendarDate === date;
+  resetFilters();
+  if(keepDay){ state.calendarOpen = true; state.calendarDate = date; }
+  refresh();
   toast(editing ? '已更新' : TYPE_NAME[state.entryType] + ' ' + yuan(cents) + ' 已记录');
   if(keepOpen === true && !editing){
     $('amt').value = ''; $('note').value = ''; updateCalc(); $('amt').focus();

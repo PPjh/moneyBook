@@ -45,7 +45,7 @@ function makeEl(id) {
     setAttribute(name, value) { this._attrs[name] = String(value); },
     getAttribute(name) { return this._attrs[name] ?? null; },
     removeAttribute(name) { delete this._attrs[name]; }, focus() {}, blur() {}, appendChild() {},
-    closest() { return null; }, querySelectorAll() { return []; }
+    select() {}, closest() { return null; }, querySelector() { return null; }, querySelectorAll() { return []; }
   };
 }
 
@@ -146,6 +146,52 @@ const todayLocal = () => {
   const d = new Date();
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 };
+
+step('按日查询、补记与复制草稿', () => {
+  const seed = [
+    {id:'l1',date:'2024-02-29',cat:'餐饮',type:'expense',amount:105,note:'早餐',ts:1},
+    {id:'l2',date:'2024-02-29',cat:'工资',type:'income',amount:120000,note:'',ts:2},
+    {id:'l3',date:'2024-02-01',cat:'饮品',type:'expense',amount:895,note:'茶',ts:3}
+  ];
+  const app = runApp({seed:{'jz.records.v1':JSON.stringify(seed)}});
+  const el = id => app.els.get(id);
+  el('monthPicker').value = '2024-02';
+  el('monthPicker').onchange();
+  el('toggleCalendar').onclick();
+  eq((el('calendarGrid').innerHTML.match(/data-date=/g)||[]).length,29,'闰年显示 29 天');
+  ok(el('calendarGrid').innerHTML.includes('grid-column:4'),'2024 年 2 月从周四开始');
+  eq(el('calendarExpense').textContent,'¥10.00','整月按分汇总');
+  fire(el('calendarGrid'),'click',{date:'2024-02-29'});
+  eq(el('calendarExpense').textContent,'¥1.05','选中日支出');
+  eq(el('calendarIncome').textContent,'¥1,200.00','选中日收入');
+  eq(el('listCount').textContent,'2 笔记录','选中日明细');
+  el('searchInput').value = '>10'; fireInput(el('searchInput'));
+  eq(el('calendarExpense').textContent,'¥0.00','日历跟随金额筛选');
+  eq(el('listCount').textContent,'1 笔记录','金额和日期组合筛选');
+  el('clearSearch').onclick();
+  fire(el('calendarGrid'),'click',{date:'2024-02-12'});
+  el('fab').onclick();
+  eq(el('date').value,'2024-02-12','空日期可补记');
+  el('amt').value='3.95'; el('sheetSave').onclick();
+  eq(el('calendarExpense').textContent,'¥3.95','补记后留在所选日期并更新');
+  el('calendarReset').onclick();
+  eq(el('listCount').textContent,'4 笔记录','取消日期筛选');
+  fire(el('listBox'),'click',{id:'l1'});
+  el('copyEntry').onclick();
+  eq(el('date').value,todayLocal(),'复制日期为今天');
+  eq(el('sheetDelete').hidden,true,'复制草稿不可删除原记录');
+  eq(recs(app).length,4,'草稿没有写入账本');
+  el('sheetCancel').onclick();
+  eq(recs(app).length,4,'取消复制不改动账本');
+  fire(el('listBox'),'click',{id:'l1'});
+  el('copyEntry').onclick();
+  el('amt').value='9.12'; el('sheetSave').onclick();
+  const rows = recs(app);
+  eq(rows.length,5,'保存副本新增一笔');
+  eq(rows[0].amount,105,'原记录不变');
+  eq([rows[4].amount,rows[4].cat,rows[4].note],[912,'餐饮','早餐'],'副本可改金额并沿用分类和备注');
+  ok(rows[4].id !== rows[0].id,'副本使用独立编号');
+});
 
 /* =========== 1. localStorage 被禁用时也要能跑（降级到内存） =========== */
 let app1 = null;
@@ -1094,7 +1140,11 @@ if (app) {
   const b = runApp({ seed:{ 'jz.records.v1':JSON.stringify(many), 'jz.config.v1':JSON.stringify({ autoExport:'off', snapOn:false }) } });
   eq((b.els.get('listBox').innerHTML.match(/class="rec"/g) || []).length, 100, '长列表首屏最多 100 条');
   eq(b.els.get('sumCnt').textContent, 205, '长列表汇总仍包含所有记录');
+  ok(b.els.get('listBox').innerHTML.includes('支 205.00'), '分页前日小计已包含当天全部支出');
+  b.els.get('toggleCalendar').onclick();
+  eq(b.els.get('calendarExpense').textContent,'¥205.00','日历与明细的整日小计保持一致');
   b.els.get('loadMore').onclick();
+  ok(b.els.get('listBox').innerHTML.includes('支 205.00'), '翻页不改变日小计');
   eq((b.els.get('listBox').innerHTML.match(/class="rec"/g) || []).length, 200, '加载更多追加到 200 条');
   b.els.get('loadMore').onclick();
   eq(b.els.get('loadMore').hidden, true, '加载全部后隐藏按钮');

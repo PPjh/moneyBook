@@ -2,6 +2,7 @@ $('sheetCancel').onclick = closeEntry;
 $('sheetSave').onclick = function(){ saveEntry(false); };
 $('saveContinue').onclick = function(){ saveEntry(true); };
 $('sheetDelete').onclick = deleteEntry;
+$('copyEntry').onclick = copyEntry;
 function keepAmountFocus(e){
   if(document.activeElement !== $('amt') || e.isPrimary === false || (e.button !== undefined && e.button !== 0)) return;
   // Stop the press from transferring focus; leave click selection and touch scrolling intact.

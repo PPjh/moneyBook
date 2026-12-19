@@ -25,7 +25,7 @@ if(cfg.pin && (typeof cfg.pin.salt !== 'string' || typeof cfg.pin.hash !== 'stri
 if([0,60000,300000,1800000,-1].indexOf(cfg.lockDelay) < 0) cfg.lockDelay = 60000;
 
 var state = { month: curMonth(), statType:'expense', trendRange:6, trendEnd:null, rankSort:'amount', editing:null, entryType:'expense', entryCat:null, locked:false,
-              query:'', listType:'all', category:'', allMonths:false, limit:100 };
+              calendarOpen:false, calendarDate:'', query:'', listType:'all', category:'', allMonths:false, limit:100 };
 
 function persistCfg(){ return saveJSON(KEY_CFG, cfg); }
 /* 先写入成功再更新内存，避免空间不足时误报成功；检测并发窗口的旧账本写入。 */
